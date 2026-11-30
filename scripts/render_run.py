@@ -26,6 +26,7 @@ must be on PATH. Standard library only otherwise.
 import argparse
 import collections
 import csv
+import gzip
 import math
 import os
 import subprocess
@@ -114,7 +115,7 @@ class Canvas:
 
 def load_board(path):
     frames = collections.OrderedDict()
-    with open(path) as f:
+    with (gzip.open if path.endswith(".gz") else open)(path, "rt") as f:
         for r in csv.reader(f):
             frames.setdefault(int(r[0]), []).append(
                 (float(r[1]), float(r[2]), int(r[3]), int(r[4]) if len(r) > 4 else -1))

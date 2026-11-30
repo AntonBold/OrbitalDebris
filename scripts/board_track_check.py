@@ -26,6 +26,7 @@ Standard library only.
 import argparse
 import collections
 import csv
+import gzip
 import math
 import os
 import sys
@@ -63,7 +64,7 @@ def main():
 
     board, truth = load(a.board), load(a.truth)
     tags = collections.defaultdict(list)
-    with open(a.board) as f:
+    with (gzip.open if a.board.endswith(".gz") else open)(a.board, "rt") as f:
         for r in csv.reader(f):
             tags[int(r[0])].append(int(r[4]) if len(r) > 4 else -1)
     if all(t == -1 for v in tags.values() for t in v):
