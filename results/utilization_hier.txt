@@ -1,0 +1,58 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+---------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (lin64) Build 6299465 Fri Nov 14 12:34:56 MST 2025
+| Date         : Mon Nov 30 14:47:27 2026
+| Host         : vivadoclinic-MS-7E51 running 64-bit Ubuntu 22.04.5 LTS
+| Command      : report_utilization -hierarchical -hierarchical_depth 4 -file results/utilization_hier.txt
+| Design       : pl_ps_wrapper
+| Device       : xczu5ev-sfvc784-1-e
+| Speed File   : -1
+| Design State : Routed
+---------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-----------------------------------------+-------------------------------------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+|                 Instance                |                                     Module                                    | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs  | RAMB36 | RAMB18 | URAM | DSP Blocks |
++-----------------------------------------+-------------------------------------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+| pl_ps_wrapper                           |                                                                         (top) |      23137 |      20768 |    2065 |  304 | 27779 |     23 |      3 |    0 |          6 |
+|   (pl_ps_wrapper)                       |                                                                         (top) |          0 |          0 |       0 |    0 |     0 |      0 |      0 |    0 |          0 |
+|   dbg_hub                               |                                                                       dbg_hub |        430 |        410 |      20 |    0 |   741 |      0 |      0 |    0 |          0 |
+|     inst                                |                                                    dbg_hub_xsdbm_v3_0_5_xsdbm |        430 |        410 |      20 |    0 |   741 |      0 |      0 |    0 |          0 |
+|       BSCANID.u_xsdbm_id                |                                                 dbg_hub_xsdbm_v3_0_5_xsdbm_id |        430 |        410 |      20 |    0 |   741 |      0 |      0 |    0 |          0 |
+|         SWITCH_N_EXT_BSCAN.bscan_switch |                                             dbg_hub_xsdbm_v3_0_5_bscan_switch |        122 |        122 |       0 |    0 |   125 |      0 |      0 |    0 |          0 |
+|         CORE_XSDB.UUT_MASTER            |                                                dbg_hub_xsdbm_v3_0_5_icon2xsdb |        259 |        239 |      20 |    0 |   554 |      0 |      0 |    0 |          0 |
+|   pl_ps_i                               |                                                                         pl_ps |      22707 |      20358 |    2045 |  304 | 27038 |     23 |      3 |    0 |          6 |
+|     hdmi_in                             |                                                            hdmi_in_imp_BBYH1Q |      13390 |      12510 |     637 |  243 | 17863 |      7 |      2 |    0 |          0 |
+|       vid_phy_controller_0              |                                                  pl_ps_vid_phy_controller_0_0 |       2785 |       2785 |       0 |    0 |  6251 |      0 |      0 |    0 |          0 |
+|         inst                            |                                              pl_ps_vid_phy_controller_0_0_top |       2785 |       2785 |       0 |    0 |  6251 |      0 |      0 |    0 |          0 |
+|       axi_iic_0                         |                                                             pl_ps_axi_iic_0_0 |        378 |        360 |       0 |   18 |   374 |      0 |      0 |    0 |          0 |
+|         U0                              |                                                     pl_ps_axi_iic_0_0_axi_iic |        378 |        360 |       0 |   18 |   374 |      0 |      0 |    0 |          0 |
+|       axi_smc                           |                                                               pl_ps_axi_smc_1 |        756 |        755 |       0 |    1 |   860 |      0 |      0 |    0 |          0 |
+|         inst                            |                                                       pl_ps_axi_smc_1_bd_7858 |        756 |        755 |       0 |    1 |   860 |      0 |      0 |    0 |          0 |
+|       axis_register_slice_0             |                                                 pl_ps_axis_register_slice_0_0 |         30 |         30 |       0 |    0 |   105 |      0 |      0 |    0 |          0 |
+|         inst                            | pl_ps_axis_register_slice_0_0_axis_register_slice_v1_1_35_axis_register_slice |         30 |         30 |       0 |    0 |   105 |      0 |      0 |    0 |          0 |
+|       system_ila_0                      |                                                          pl_ps_system_ila_0_0 |        817 |        689 |       0 |  128 |  1423 |      1 |      1 |    0 |          0 |
+|         inst                            |                                                  pl_ps_system_ila_0_0_bd_4f51 |        817 |        689 |       0 |  128 |  1423 |      1 |      1 |    0 |          0 |
+|       v_hdmi_rx_ss_0                    |                                                        pl_ps_v_hdmi_rx_ss_0_0 |       8626 |       7893 |     637 |   96 |  8850 |      6 |      1 |    0 |          0 |
+|         inst                            |                                                pl_ps_v_hdmi_rx_ss_0_0_bd_02d2 |       8626 |       7893 |     637 |   96 |  8850 |      6 |      1 |    0 |          0 |
+|     centroiding                         |                                                        centroiding_imp_N0RJLC |       9290 |       7822 |    1408 |   60 |  9130 |     16 |      1 |    0 |          0 |
+|       axi_bram_ctrl_0                   |                                                       pl_ps_axi_bram_ctrl_0_0 |        147 |        147 |       0 |    0 |   170 |      0 |      0 |    0 |          0 |
+|         U0                              |                                         pl_ps_axi_bram_ctrl_0_0_axi_bram_ctrl |        147 |        147 |       0 |    0 |   170 |      0 |      0 |    0 |          0 |
+|       axi_intc_0                        |                                                            pl_ps_axi_intc_0_0 |         66 |         66 |       0 |    0 |    67 |      0 |      0 |    0 |          0 |
+|         U0                              |                                                   pl_ps_axi_intc_0_0_axi_intc |         66 |         66 |       0 |    0 |    67 |      0 |      0 |    0 |          0 |
+|       axi_smc                           |                                                               pl_ps_axi_smc_0 |       4598 |       3820 |     720 |   58 |  6389 |      0 |      0 |    0 |          0 |
+|         inst                            |                                                       pl_ps_axi_smc_0_bd_b899 |       4598 |       3820 |     720 |   58 |  6389 |      0 |      0 |    0 |          0 |
+|       cca_top_0                         |                                                             pl_ps_cca_top_0_0 |       4468 |       3780 |     688 |    0 |  2486 |      0 |      1 |    0 |          0 |
+|         inst                            |                                                  pl_ps_cca_top_0_0_cca_top_bd |       4468 |       3780 |     688 |    0 |  2486 |      0 |      1 |    0 |          0 |
++-----------------------------------------+-------------------------------------------------------------------------------+------------+------------+---------+------+-------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+
