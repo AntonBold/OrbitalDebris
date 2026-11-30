@@ -10,7 +10,7 @@
 #include "xil_printf.h"
 #include "xil_io.h"
 #include "xparameters.h"
-#include "xtime_l.h"
+#include "ps_timer.h"
 #include "hdmi/hdmi_rx.h"
 
 // Each classified frame goes out as a binary telemetry packet on UART0 at
@@ -53,15 +53,15 @@ static const char *const stage_name[T_COUNT] = {
 };
 
 typedef struct {
-    XTime min, max, sum;
+    uint64_t min, max, sum;
 } StageTime;
 
 static StageTime stage_time[T_COUNT];
 static int timed_frames = 0;
 
-static void timing_add(int stage, XTime start, XTime end)
+static void timing_add(int stage, uint64_t start, uint64_t end)
 {
-    XTime dt = end - start;
+    uint64_t dt = end - start;
     StageTime *s = &stage_time[stage];
     if (timed_frames == 0 || dt < s->min)
         s->min = dt;
@@ -70,19 +70,14 @@ static void timing_add(int stage, XTime start, XTime end)
     s->sum += dt;
 }
 
-static int ticks_to_us(XTime ticks)
-{
-    return (int)(ticks * 1000000u / COUNTS_PER_SECOND);
-}
-
 // Print the window and start a new one
 static void timing_report(void)
 {
     xil_printf("timing %d frames, us min/mean/max:", timed_frames);
     for (int i = 0; i < T_COUNT; i++) {
         StageTime *s = &stage_time[i];
-        xil_printf(" %s %d/%d/%d", stage_name[i], ticks_to_us(s->min),
-                   ticks_to_us(s->sum / timed_frames), ticks_to_us(s->max));
+        xil_printf(" %s %d/%d/%d", stage_name[i], ps_timer_us(s->min),
+                   ps_timer_us(s->sum / timed_frames), ps_timer_us(s->max));
         s->sum = 0;
     }
     xil_printf("\r\n");
@@ -135,6 +130,13 @@ int main(void)
     // Software-only centroiding benchmark, if run_board.tcl loaded frames
     // (evaluation item 4a). Runs before interrupts are on, so nothing
     // interrupts it.
+    // A53 generic timer for the timing below: make sure it runs, and print
+    // its rate so the numbers can be trusted (expect ~100 MHz)
+    ps_timer_init();
+    uint64_t c0 = ps_timer_now();
+    xil_printf("debris_app: timer %d Hz, %s\r\n", (int)ps_timer_hz(),
+               ps_timer_now() != c0 ? "counting" : "NOT COUNTING");
+
     sw_bench_run();
 
     // If interrupt setup fails, fall back to polling the BRAM headers
@@ -172,11 +174,11 @@ int main(void)
         }
 
         // timestamps between stages: t[i] to t[i+1] is stage i
-        XTime t[T_COUNT];
+        uint64_t t[T_COUNT];
 
         // read newest frame from bram
         CentroidFrame new_frame;
-        XTime_GetTime(&t[T_READ]);
+        t[T_READ] = ps_timer_now();
         int frame_num = bram_read_frame(&new_frame);
 
         // no new frame available -- keep waiting. (A torn read means the PL
@@ -192,21 +194,21 @@ int main(void)
 #endif
 
         // classify the new frame
-        XTime_GetTime(&t[T_CLASSIFY]);
+        t[T_CLASSIFY] = ps_timer_now();
         classifyFrame(clf_memory, clf_memory_count, &new_frame, &config, &clf_current);
 
         // track objects: matches + tags in tracker.current
-        XTime_GetTime(&t[T_TRACK]);
+        t[T_TRACK] = ps_timer_now();
         trackStep(&tracker, &clf_current, &config);
         trackTagsBySpot(&clf_current.labels, &tracker.current, spot_tags);
 
         // one packet per frame: centroids, labels and track ids
-        XTime_GetTime(&t[T_TELEMETRY]);
+        t[T_TELEMETRY] = ps_timer_now();
         telemetry_send_frame(&clf_current.frame, &clf_current.labels, spot_tags,
                              bram_get_stats()->frames_skipped);
 
         // update classifier memory ring bufffer
-        XTime_GetTime(&t[T_MEMORY]);
+        t[T_MEMORY] = ps_timer_now();
         if (clf_memory_count < MEMORY_LEN) {
             clf_memory[clf_memory_count++] = clf_current;
         } else {
@@ -216,8 +218,8 @@ int main(void)
             clf_memory[MEMORY_LEN - 1] = clf_current;
         }
 
-        XTime t_end;
-        XTime_GetTime(&t_end);
+        uint64_t t_end;
+        t_end = ps_timer_now();
         for (int i = T_READ; i < T_TOTAL; i++)
             timing_add(i, t[i], i + 1 < T_TOTAL ? t[i + 1] : t_end);
         timing_add(T_TOTAL, t[T_READ], t_end);
