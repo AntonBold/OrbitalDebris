@@ -2,6 +2,8 @@
 # run_board.tcl  --  program the Genesys ZU and start debris_app over JTAG
 #
 #   xsdb scripts/run_board.tcl
+#   xsdb scripts/run_board.tcl results/sw_frames.bin   also run the software
+#                                                      baseline benchmark first
 #
 # Vitis's Run/Debug launch hangs on this board: after the FSBL it resets the
 # A53 and the ELF download fails with "Memory write error at 0x0 ... EDITR
@@ -55,5 +57,15 @@ fpga -file $bit
 puts "PL programmed: $bit"
 
 dow $elf
+
+# Optional argument: frames for the software-only centroiding benchmark
+# (scripts/sw_cca_frames.py). The app times them at startup (src/sw/sw_bench.c),
+# then runs normally.
+if {[info exists argv] && [llength $argv] > 0} {
+    set frames [file normalize [lindex $argv 0]]
+    if {![file exists $frames]} { error "missing $frames" }
+    puts "loading $frames into DDR at 0x10000000 (takes a while over JTAG)..."
+    dow -data $frames 0x10000000
+}
 con
 puts "debris_app running: watch the serial terminal. FREE_RUN 1 in main.c streams frames on its own; with FREE_RUN 0, press BTN2 (btn\[2\], pin B10) for a frame"

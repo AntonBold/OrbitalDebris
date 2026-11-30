@@ -50,6 +50,8 @@ set(USER_COMPILE_SOURCES
 "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/sw/geometry.c"
 "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/sw/hungarian.c"
 "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/sw/track.c"
+"${CMAKE_CURRENT_SOURCE_DIR}/../../../src/sw/sw_cca.c"
+"${CMAKE_CURRENT_SOURCE_DIR}/../../../src/sw/sw_bench.c"
 "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/sw/hdmi/hdmi_rx.c"
 "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/sw/hdmi/si5432_axi.c"
 )
