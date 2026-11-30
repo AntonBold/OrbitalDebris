@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | **Accuracy**: board vs C on host vs MATLAB | One table from what exists: `test_harness` Runs 1/5/10 (C vs MATLAB), board `results/run5.csv` (`scripts/classify_check.py`), tracking parity (`scripts/track_check.py`), board tracking `results/run6.csv` (`scripts/board_track_check.py`) | Claude | data in hand |
 | 2 | **PL centroiding time per frame** | Analytic: 1 px/clk at 75 MHz, results a few cycles after the frame's last pixel (frame streams in ~27.6 ms at 1080p30 line rate). Confirm with the ILA (VER-2) | Adam / Anthony | to do |
-| 3 | **PS time per frame**: classify, track, telemetry | A53 cycle counter (`XTime_GetTime`) around each stage in `main.c`; print min/mean/max every 300 frames (the decoder shows text lines) | Claude (code), Adam (board run) | to do |
+| 3 | **PS time per frame**: classify, track, telemetry | A53 cycle counter (`XTime_GetTime`) around each stage in `main.c`; print min/mean/max every 300 frames (the decoder shows text lines) | Claude (code), Adam (board run) | code done, needs board run |
 | 4 | **Software-only baseline** | Same binarise + CCL + centroids in C (port of `scripts/golden/cca_golden.py`) on (a) the A53 with a frame in DDR, (b) the laptop; plus MATLAB `regionprops` time. ms per 1920×1080 frame vs item 2 | Claude (code), Adam (board run) | to do |
 | 5 | **FPGA cost** | Vivado utilisation (LUT/FF/BRAM/DSP) and power reports of the HDMI build | Adam | to do |
 | 6 | **Robustness** | 10-minute soak (dropped frames, `frames_skipped`), HDMI replug | Adam | to do |

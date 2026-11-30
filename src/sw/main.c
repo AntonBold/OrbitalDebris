@@ -6,9 +6,11 @@
 #include "interrupt.h"
 #include "bram_debug.h"
 #include "telemetry.h"
+#include "sw_cca.h"
 #include "xil_printf.h"
 #include "xil_io.h"
 #include "xparameters.h"
+#include "xtime_l.h"
 #include "hdmi/hdmi_rx.h"
 
 // Each classified frame goes out as a binary telemetry packet on UART0 at
@@ -36,6 +38,56 @@
 #define HAS_FRAME_TRIGGER 0
 #endif
 #define FREE_RUN 1
+
+// Per-stage PS time per frame (docs/evaluation_plan.md, item 3), from the A53
+// generic timer. Every TIMING_WINDOW frames one text line goes out with
+// min/mean/max in microseconds per stage; the decoder shows it as "| timing ...".
+// Telemetry time includes waiting on the UART (outbyte polls the TX FIFO).
+// TIMING_PRINT 0 still times, but prints nothing.
+#define TIMING_PRINT  1
+#define TIMING_WINDOW 300
+
+enum { T_READ, T_CLASSIFY, T_TRACK, T_TELEMETRY, T_MEMORY, T_TOTAL, T_COUNT };
+static const char *const stage_name[T_COUNT] = {
+    "read", "classify", "track", "telemetry", "memory", "total"
+};
+
+typedef struct {
+    XTime min, max, sum;
+} StageTime;
+
+static StageTime stage_time[T_COUNT];
+static int timed_frames = 0;
+
+static void timing_add(int stage, XTime start, XTime end)
+{
+    XTime dt = end - start;
+    StageTime *s = &stage_time[stage];
+    if (timed_frames == 0 || dt < s->min)
+        s->min = dt;
+    if (timed_frames == 0 || dt > s->max)
+        s->max = dt;
+    s->sum += dt;
+}
+
+static int ticks_to_us(XTime ticks)
+{
+    return (int)(ticks * 1000000u / COUNTS_PER_SECOND);
+}
+
+// Print the window and start a new one
+static void timing_report(void)
+{
+    xil_printf("timing %d frames, us min/mean/max:", timed_frames);
+    for (int i = 0; i < T_COUNT; i++) {
+        StageTime *s = &stage_time[i];
+        xil_printf(" %s %d/%d/%d", stage_name[i], ticks_to_us(s->min),
+                   ticks_to_us(s->sum / timed_frames), ticks_to_us(s->max));
+        s->sum = 0;
+    }
+    xil_printf("\r\n");
+    timed_frames = 0;
+}
 
 // Config --
 
@@ -80,6 +132,11 @@ int main(void)
     // reachable on the bus), this is the last line you see
     xil_printf("\r\ndebris_app: starting, initializing interrupts...\r\n");
 
+    // Software-only centroiding benchmark, if run_board.tcl loaded frames
+    // (evaluation item 4a). Runs before interrupts are on, so nothing
+    // interrupts it.
+    sw_bench_run();
+
     // If interrupt setup fails, fall back to polling the BRAM headers
     int irq_ok = (interrupt_init() == 0);
     int use_irq = irq_ok;
@@ -114,8 +171,12 @@ int main(void)
             irq_handled = irq_now;
         }
 
+        // timestamps between stages: t[i] to t[i+1] is stage i
+        XTime t[T_COUNT];
+
         // read newest frame from bram
         CentroidFrame new_frame;
+        XTime_GetTime(&t[T_READ]);
         int frame_num = bram_read_frame(&new_frame);
 
         // no new frame available -- keep waiting. (A torn read means the PL
@@ -131,17 +192,21 @@ int main(void)
 #endif
 
         // classify the new frame
+        XTime_GetTime(&t[T_CLASSIFY]);
         classifyFrame(clf_memory, clf_memory_count, &new_frame, &config, &clf_current);
 
         // track objects: matches + tags in tracker.current
+        XTime_GetTime(&t[T_TRACK]);
         trackStep(&tracker, &clf_current, &config);
+        trackTagsBySpot(&clf_current.labels, &tracker.current, spot_tags);
 
         // one packet per frame: centroids, labels and track ids
-        trackTagsBySpot(&clf_current.labels, &tracker.current, spot_tags);
+        XTime_GetTime(&t[T_TELEMETRY]);
         telemetry_send_frame(&clf_current.frame, &clf_current.labels, spot_tags,
                              bram_get_stats()->frames_skipped);
 
         // update classifier memory ring bufffer
+        XTime_GetTime(&t[T_MEMORY]);
         if (clf_memory_count < MEMORY_LEN) {
             clf_memory[clf_memory_count++] = clf_current;
         } else {
@@ -149,6 +214,19 @@ int main(void)
             for (int i = 0; i < MEMORY_LEN - 1; i++)
                 clf_memory[i] = clf_memory[i + 1];
             clf_memory[MEMORY_LEN - 1] = clf_current;
+        }
+
+        XTime t_end;
+        XTime_GetTime(&t_end);
+        for (int i = T_READ; i < T_TOTAL; i++)
+            timing_add(i, t[i], i + 1 < T_TOTAL ? t[i + 1] : t_end);
+        timing_add(T_TOTAL, t[T_READ], t_end);
+        if (++timed_frames == TIMING_WINDOW) {
+#if TIMING_PRINT
+            timing_report();
+#else
+            timed_frames = 0;
+#endif
         }
 
         // TODO: write results back to PL for HDMI overlay
