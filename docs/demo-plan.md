@@ -10,7 +10,9 @@ Demo: 2026-12-11. Freeze: Dec 4 (tag `demo-freeze`, demo-blocking fixes only). R
 
 ## Setup (about 15 min)
 
-1. **Left:** HDMI to the board's RX port. Mirror the display, external at 1920×1080. Run `mpv --fs --loop SampleDataRun9.mp4`.
+1. **Left:** HDMI to the board's RX port. Board display at exactly 1920×1080, 30 Hz, no HiDPI scaling. Mirror the display. Run:
+   `mpv --fs --fs-screen=1 --screen=1 --video-unscaled=yes --no-osc --osd-level=0 --cursor-autohide=always --loop SampleDataRun9.mp4`
+   (if it plays on the laptop's own screen, swap `1` for `0`). If mirroring breaks the check below, use extended mode (the run7 setup) and play a second copy on the laptop screen.
 2. **Middle:** JTAG boot mode, power on, USB to the lab PC.
 3. **Right:** start the viewer first:
    `python3 scripts/render_run.py --live /dev/ttyUSB1 --scale 0.5 --fullscreen --csv results/demo.csv`
