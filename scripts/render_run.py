@@ -21,6 +21,11 @@ The bar shows the frame number, counts, tracks, and (with --truth) TP/FP/FN.
 
 Output: H.264 MP4 at --fps (default 30, the board's rate) via ffmpeg, which
 must be on PATH. Standard library only otherwise.
+
+Live, straight from the board's telemetry UART (Linux: needs termios B1500000),
+drawn in an mpv window as frames arrive (no --truth live):
+    python3 scripts/render_run.py --live /dev/ttyUSB1 --scale 0.5 --csv results/demo.csv
+    python3 scripts/render_run.py --live capture.bin --scale 0.5     # replay a raw capture
 """
 
 import argparse
@@ -143,56 +148,50 @@ def truth_flags(board, truth_path):
     return flags
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("board", help="board CSV (frame,x,y,label[,tag])")
-    ap.add_argument("-o", "--out", required=True, help="output .mp4")
-    ap.add_argument("--truth", help="ground truth CSV(.gz) to mark misclassifications")
-    ap.add_argument("--frames", type=int, nargs=2, metavar=("FIRST", "LAST"), help="board frame range")
-    ap.add_argument("--scale", type=float, default=1.0, help="output size factor (0.5 = 960x540 field)")
-    ap.add_argument("--fps", type=int, default=30)
-    ap.add_argument("--trail", type=int, default=30, help="track trail length in frames (0 = none)")
-    a = ap.parse_args()
+class Renderer:
+    """Draws one board frame at a time. Track trails and running totals carry
+    over between frames, so frames must come in order."""
 
-    board = load_board(a.board)
-    if a.frames:
-        board = collections.OrderedDict((k, v) for k, v in board.items() if a.frames[0] <= k <= a.frames[1])
-    if not board:
-        sys.exit("no frames to render")
-    flags = truth_flags(board, a.truth) if a.truth else {}
+    def __init__(self, scale, trail, with_truth):
+        s = self.s = scale
+        self.trail = trail
+        self.with_truth = with_truth
+        fw, fh = int(W * s) // 2 * 2, int(H * s) // 2 * 2
+        self.bar = max(int(BAR * s) // 2 * 2, 24)
+        self.cw, self.ch = fw, fh + self.bar
+        self.ts = max(1, round(2 * s))                     # text scale
+        self.r_obj = max(3, round(10 * s))
+        self.trails = collections.defaultdict(collections.deque)      # tag -> recent (x, y)
+        self.totals = collections.Counter()
 
-    s = a.scale
-    fw, fh = int(W * s) // 2 * 2, int(H * s) // 2 * 2
-    bar = max(int(BAR * s) // 2 * 2, 24)
-    cw, ch = fw, fh + bar
-    ts = max(1, round(2 * s))                     # text scale
-    r_obj = max(3, round(10 * s))
-
-    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                           "-s", f"{cw}x{ch}", "-r", str(a.fps), "-i", "-",
-                           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", a.out],
-                          stdin=subprocess.PIPE)
-    trails = collections.defaultdict(collections.deque)      # tag -> recent (x, y)
-    totals = collections.Counter()
-    for n, (bf, cents) in enumerate(board.items()):
-        cv = Canvas(cw, ch)
-        P = lambda x, y: (int(x * s), int(y * s) + bar)
-        fl = flags.get(bf, [None] * len(cents))
-
-        # trails first, under the markers
+    def update_trails(self, cents):
+        """Add a frame's tagged positions to the trails (also for frames that
+        aren't drawn, so trails stay continuous in live mode)."""
         seen = set()
         for x, y, lab, tag in cents:
             if tag >= 0:
                 seen.add(tag)
-                trails[tag].append((x, y))
-                while len(trails[tag]) > max(a.trail, 1):
-                    trails[tag].popleft()
-        for tag in list(trails):
+                self.trails[tag].append((x, y))
+                while len(self.trails[tag]) > max(self.trail, 1):
+                    self.trails[tag].popleft()
+        for tag in list(self.trails):
             if tag not in seen:
-                del trails[tag]
-            elif a.trail:
+                del self.trails[tag]
+
+    def draw(self, bf, cents, fl=None):
+        """RGB24 bytes of one frame. Call update_trails(cents) first."""
+        s, bar, ts, r_obj = self.s, self.bar, self.ts, self.r_obj
+        cw = self.cw
+        cv = Canvas(cw, self.ch)
+        P = lambda x, y: (int(x * s), int(y * s) + bar)
+        fl = fl or [None] * len(cents)
+        totals = self.totals
+
+        # trails first, under the markers
+        if self.trail:
+            for tag, pts in self.trails.items():
                 col = PALETTE[tag % len(PALETTE)]
-                for tx, ty in list(trails[tag])[:-1]:
+                for tx, ty in list(pts)[:-1]:
                     cx, cy = P(tx, ty)
                     cv.rect(cx - 1, cy - 1, cx + 1, cy + 1, col)
 
@@ -225,21 +224,111 @@ def main():
         line1 = (f"FRAME {bf}   OBJECTS {n_obj}   STARS {n_star}   UNKNOWN {n_unk}   "
                  f"TRACKS {len(tracks)}: " + " ".join(f"#{t}" for t in tracks[:12]) + (" ..." if len(tracks) > 12 else ""))
         cv.text(8, max(2, bar // 2 - 9 * ts), line1, WHITE, ts)
-        if flags:
+        if self.with_truth:
             c = collections.Counter(x for x in fl if x)
             pos = totals["tp"] + totals["fn"]
             neg = totals["tn"] + totals["fp"]
             line2 = (f"THIS FRAME TP {c['tp']} FP {c['fp']} FN {c['fn']}    "
                      f"SO FAR TPR {totals['tp'] / max(pos, 1):.3f} TNR {totals['tn'] / max(neg, 1):.3f}")
             cv.text(8, bar // 2 + ts, line2, (200, 200, 200), ts)
+        return cv.buf
 
-        ff.stdin.write(cv.buf)
+
+def run_live(a):
+    """Read telemetry from a serial port (or a capture file), draw each frame as
+    it arrives and pipe it to mpv. When drawing falls behind, only the newest
+    frame of each read is drawn (trails still get every frame), so the window
+    never lags the board by more than one read."""
+    from telemetry_decode import Decoder, open_source
+    r = Renderer(a.scale, a.trail, False)
+    fd, live = open_source(a.board, a.baud)
+    csv_out = open(a.csv, "w") if a.csv else None
+    player = subprocess.Popen(["mpv", "--really-quiet", "--untimed", "--no-cache", "--profile=low-latency",
+                               "--title=FPGA debris tracker (live)", "--keep-open=no",
+                               "--demuxer=rawvideo", f"--demuxer-rawvideo-w={r.cw}",
+                               f"--demuxer-rawvideo-h={r.ch}", "--demuxer-rawvideo-mp-format=rgb24",
+                               f"--demuxer-rawvideo-fps={a.fps}"] + (["--fs"] if a.fullscreen else []) + ["-"],
+                              stdin=subprocess.PIPE)
+    dec = Decoder()
+    drawn = received = 0
+    print(f"reading {a.board}" + (f" at {a.baud} baud" if live else "") + ", Ctrl-C to stop", file=sys.stderr)
+    try:
+        while True:
+            data = os.read(fd, 65536)
+            if not data:
+                break                                   # end of a capture file
+            newest = None
+            for kind, ev in dec.feed(data):
+                if kind == "text":
+                    print("| " + ev, file=sys.stderr)
+                    continue
+                cents = [(c["x"], c["y"], c["label"], c["tag"]) for c in ev["centroids"]]
+                r.update_trails(cents)
+                newest = (ev["frame"], cents)
+                received += 1
+                if csv_out:
+                    for x, y, lab, tag in cents:
+                        csv_out.write("%d,%.5f,%.5f,%d,%d\n" % (ev["frame"], x, y, lab, tag))
+            if newest:
+                player.stdin.write(r.draw(*newest))
+                player.stdin.flush()
+                drawn += 1
+    except (KeyboardInterrupt, BrokenPipeError):
+        pass                                            # Ctrl-C, or the mpv window was closed
+    finally:
+        if csv_out:
+            csv_out.close()
+        try:
+            player.stdin.close()
+        except BrokenPipeError:
+            pass
+        player.wait()
+    print(f"frames received {received}, drawn {drawn}, CRC errors {dec.crc_errors}", file=sys.stderr)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("board", help="board CSV (frame,x,y,label[,tag]); with --live, the serial device or capture file")
+    ap.add_argument("-o", "--out", help="output .mp4 (required unless --live)")
+    ap.add_argument("--truth", help="ground truth CSV(.gz) to mark misclassifications")
+    ap.add_argument("--frames", type=int, nargs=2, metavar=("FIRST", "LAST"), help="board frame range")
+    ap.add_argument("--scale", type=float, default=1.0, help="output size factor (0.5 = 960x540 field)")
+    ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--trail", type=int, default=30, help="track trail length in frames (0 = none)")
+    ap.add_argument("--live", action="store_true", help="draw telemetry as it arrives, in an mpv window")
+    ap.add_argument("--baud", type=int, default=1500000, help="--live: serial baud rate")
+    ap.add_argument("--csv", help="--live: also write frame,x,y,label,tag rows here")
+    ap.add_argument("--fullscreen", action="store_true", help="--live: full-screen window")
+    a = ap.parse_args()
+
+    if a.live:
+        if a.truth or a.frames or a.out:
+            ap.error("--live takes no --truth, --frames or -o")
+        return run_live(a)
+    if not a.out:
+        ap.error("-o is required")
+
+    board = load_board(a.board)
+    if a.frames:
+        board = collections.OrderedDict((k, v) for k, v in board.items() if a.frames[0] <= k <= a.frames[1])
+    if not board:
+        sys.exit("no frames to render")
+    flags = truth_flags(board, a.truth) if a.truth else {}
+
+    r = Renderer(a.scale, a.trail, bool(flags))
+    ff = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                           "-s", f"{r.cw}x{r.ch}", "-r", str(a.fps), "-i", "-",
+                           "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", a.out],
+                          stdin=subprocess.PIPE)
+    for n, (bf, cents) in enumerate(board.items()):
+        r.update_trails(cents)
+        ff.stdin.write(r.draw(bf, cents, flags.get(bf)))
         if n % 300 == 0:
             print(f"  frame {n + 1}/{len(board)}", file=sys.stderr)
     ff.stdin.close()
     if ff.wait():
         sys.exit("ffmpeg failed")
-    print(f"wrote {a.out}: {len(board)} frames, {cw}x{ch} at {a.fps} fps")
+    print(f"wrote {a.out}: {len(board)} frames, {r.cw}x{r.ch} at {a.fps} fps")
 
 
 if __name__ == "__main__":
