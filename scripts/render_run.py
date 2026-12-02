@@ -235,10 +235,16 @@ class Renderer:
 
 
 def run_live(a):
-    """Read telemetry from a serial port (or a capture file), draw each frame as
-    it arrives and pipe it to mpv. When drawing falls behind, only the newest
-    frame of each read is drawn (trails still get every frame), so the window
-    never lags the board by more than one read."""
+    """Read telemetry from a serial port (or a capture file) and play it in an
+    mpv window at a steady --fps, --delay seconds behind the board.
+
+    A reader thread decodes and draws every frame into a queue; a frame number
+    the board skipped (dropped frame) repeats the previous picture, so playback
+    keeps the video's timing instead of jumping. The main thread sends one
+    picture per 1/--fps. If the board stalls longer than the delay the picture
+    holds; if the queue builds up (clock drift, a burst), it is trimmed back."""
+    import threading
+    import time
     from telemetry_decode import Decoder, open_source
     r = Renderer(a.scale, a.trail, False)
     fd, live = open_source(a.board, a.baud)
@@ -250,40 +256,83 @@ def run_live(a):
                                f"--demuxer-rawvideo-fps={a.fps}"] + (["--fs"] if a.fullscreen else []) + ["-"],
                               stdin=subprocess.PIPE)
     dec = Decoder()
-    drawn = received = 0
+    queue = collections.deque()
+    lock = threading.Lock()
+    done = threading.Event()
+    stats = collections.Counter()
+    depth = max(1, round(a.delay * a.fps))              # frames buffered before playback
+
+    def reader():
+        last_frame, last_img = None, None
+        try:
+            while True:
+                data = os.read(fd, 65536)
+                if not data:
+                    break                               # end of a capture file
+                for kind, ev in dec.feed(data):
+                    if kind == "text":
+                        print("| " + ev, file=sys.stderr)
+                        continue
+                    cents = [(c["x"], c["y"], c["label"], c["tag"]) for c in ev["centroids"]]
+                    r.update_trails(cents)
+                    img = r.draw(ev["frame"], cents)
+                    gap = ev["frame"] - last_frame if last_frame is not None else 1
+                    repeats = gap - 1 if 1 < gap <= a.fps else 0     # long gaps (replug): don't freeze
+                    with lock:
+                        queue.extend([last_img] * repeats)
+                        queue.append(img)
+                        if csv_out and not csv_out.closed:
+                            for x, y, lab, tag in cents:
+                                csv_out.write("%d,%.5f,%.5f,%d,%d\n" % (ev["frame"], x, y, lab, tag))
+                    stats["received"] += 1
+                    stats["repeated"] += repeats
+                    last_frame, last_img = ev["frame"], img
+        except OSError as e:
+            print(f"read error: {e}", file=sys.stderr)
+        finally:
+            done.set()
+
     print(f"reading {a.board}" + (f" at {a.baud} baud" if live else "") + ", Ctrl-C to stop", file=sys.stderr)
+    threading.Thread(target=reader, daemon=True).start()
+    period = 1.0 / a.fps
     try:
+        while len(queue) < depth and not done.is_set():  # pre-roll
+            time.sleep(0.005)
+        next_t = time.monotonic()
         while True:
-            data = os.read(fd, 65536)
-            if not data:
-                break                                   # end of a capture file
-            newest = None
-            for kind, ev in dec.feed(data):
-                if kind == "text":
-                    print("| " + ev, file=sys.stderr)
-                    continue
-                cents = [(c["x"], c["y"], c["label"], c["tag"]) for c in ev["centroids"]]
-                r.update_trails(cents)
-                newest = (ev["frame"], cents)
-                received += 1
-                if csv_out:
-                    for x, y, lab, tag in cents:
-                        csv_out.write("%d,%.5f,%.5f,%d,%d\n" % (ev["frame"], x, y, lab, tag))
-            if newest:
-                player.stdin.write(r.draw(*newest))
+            with lock:
+                if len(queue) > 3 * depth:
+                    stats["trimmed"] += len(queue) - depth
+                    while len(queue) > depth:
+                        queue.popleft()
+                img = queue.popleft() if queue else None
+            if img is not None:
+                player.stdin.write(img)
                 player.stdin.flush()
-                drawn += 1
+                stats["shown"] += 1
+            elif done.is_set():
+                break
+            else:
+                stats["underruns"] += 1                 # board late: hold the picture
+            next_t += period
+            now = time.monotonic()
+            if now - next_t > 0.5:
+                next_t = now                            # fell far behind (e.g. suspended): resync
+            time.sleep(max(0.0, next_t - now))
     except (KeyboardInterrupt, BrokenPipeError):
         pass                                            # Ctrl-C, or the mpv window was closed
     finally:
+        done.set()
         if csv_out:
-            csv_out.close()
+            with lock:
+                csv_out.close()
         try:
             player.stdin.close()
         except BrokenPipeError:
             pass
         player.wait()
-    print(f"frames received {received}, drawn {drawn}, CRC errors {dec.crc_errors}", file=sys.stderr)
+    print(f"frames received {stats['received']}, shown {stats['shown']} (repeated for drops {stats['repeated']}, "
+          f"trimmed {stats['trimmed']}, underruns {stats['underruns']}), CRC errors {dec.crc_errors}", file=sys.stderr)
 
 
 def main():
@@ -299,6 +348,7 @@ def main():
     ap.add_argument("--baud", type=int, default=1500000, help="--live: serial baud rate")
     ap.add_argument("--csv", help="--live: also write frame,x,y,label,tag rows here")
     ap.add_argument("--fullscreen", action="store_true", help="--live: full-screen window")
+    ap.add_argument("--delay", type=float, default=0.35, help="--live: playback delay behind the board, seconds")
     a = ap.parse_args()
 
     if a.live:
