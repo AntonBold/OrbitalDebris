@@ -242,7 +242,8 @@ def run_live(a):
     the board skipped (dropped frame) repeats the previous picture, so playback
     keeps the video's timing instead of jumping. The main thread sends one
     picture per 1/--fps. If the board stalls longer than the delay the picture
-    holds; if the queue builds up (clock drift, a burst), it is trimmed back."""
+    holds; if the queue builds up (clock drift, a burst, mpv paused with space),
+    it is trimmed back, so unpausing jumps back to live."""
     import threading
     import time
     from telemetry_decode import Decoder, open_source
@@ -281,6 +282,9 @@ def run_live(a):
                     with lock:
                         queue.extend([last_img] * repeats)
                         queue.append(img)
+                        while len(queue) > 10 * depth:  # player not taking pictures (paused): keep memory bounded
+                            queue.popleft()
+                            stats["trimmed"] += 1
                         if csv_out and not csv_out.closed:
                             for x, y, lab, tag in cents:
                                 csv_out.write("%d,%.5f,%.5f,%d,%d\n" % (ev["frame"], x, y, lab, tag))
