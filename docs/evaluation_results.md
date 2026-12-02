@@ -12,6 +12,7 @@ All runs use the Run 9 video (`original_data/video/SampleDataRun9.mp4`) played o
 | --- | --- | --- | --- | --- | --- |
 | run5 | 1 pass | — | 0.983 | 0.991 | matches the host replay of the same centroids exactly |
 | run7 | 12.4 min, 14 passes | 2,030,006 | 0.975 | 0.991 | |
+| demo_test | 5.5 min, demo setup (two mpv windows, live viewer) | 920,693 | 0.974 | 0.991 | matches run7 |
 
 run7 confusion (truth \ board): object → 74,833 object, 1,343 star, 419 unknown; star → 18,088 object, 1,935,323 star.
 
