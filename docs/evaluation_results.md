@@ -38,7 +38,7 @@ Reproduce: `python3 scripts/board_track_check.py results/run7.csv.gz original_da
 
 ## 2. PL centroiding time per frame
 
-Not measured yet (ILA, VER-2). Design: 1 pixel per clock at 75 MHz, results a few cycles after the frame's last pixel; a 1080p30 frame streams in ~27.6 ms of active video. The PL keeps up with the video by construction, and the PS spends 0 ms on centroiding.
+Not measured on hardware yet (ILA, VER-2). Design: 1 pixel per clock at 75 MHz, so the PL keeps up with the video by construction; a 1080p30 frame streams in ~27.6 ms of active video, and the PS spends 0 ms on centroiding. After the frame's last pixel, `feature_extract` dumps its tables to the BRAM before the interrupt: 2 cycles per label-table entry (1024) plus 2 per centroid, about 2,050 + 2n cycles, i.e. ~30 µs for n ≈ 120 and ~34 µs at the 256-centroid cap (from the RTL state machine; well inside vertical blanking).
 
 ## 3. PS time per frame (centroiding in the PL)
 
@@ -102,6 +102,27 @@ From run7 (`results/run7.log`, `results/run7.csv.gz`):
 - **Soak:** 12.4 min continuous (22,276 frames), no crash or restart.
 - **Frame drops:** 1,636 (7.3%), all in the busy first ~16 s of each video loop, 100–190 per loop, no growth over the run; none in the rest of the video. Cause: classify time (§3), not telemetry.
 - **HDMI replug:** stream went down and came back up; processing continued without a restart. The decoder shows a few lines of garbage while the cable is out.
+
+## 7. Configuration comparison
+
+Measured 2026-12-06. PC: Apple M-series laptop, `-O2`. Run 9.
+
+| Metric | MATLAB baseline (PC) | C, software centroids (PC) | C, software centroids (A53) | PL centroids + C on A53 (board) |
+| --- | --- | --- | --- | --- |
+| Input | 30 fps video (centroiding); truth positions, 60 fps (classify, track) | 30 fps video | 30 fps video | 30 fps video over HDMI |
+| Centroiding per frame | 3.9 ms mean (`getCentroids`: binarize 1.2 + `regionprops` 3.2), 5.8 ms p99 | 1.35 ms mean | 30.2 ms | 0 ms CPU; ~30 µs after the last pixel |
+| Classify per frame | 4.2 ms mean | 0.61 ms mean (3.3 ms p99, 11 ms max) | 4–34 ms (as board) | 4–6 ms calm, 20–34 ms busy window, 271 ms max |
+| Track per frame | 0.12 ms mean | 0.01 ms mean | < 0.1 ms (as board) | < 0.1 ms |
+| Total per frame | ~8.2 ms (sum of stage means) | 1.97 ms mean, 13 ms max | 42–73 ms (sum of measured stages, incl. 8.2 ms telemetry) | 13–15 ms calm, 30–43 ms busy, incl. telemetry |
+| Frames over 33.3 ms | none expected from the means (not timed end to end) | 0 | all (every frame ≥ 42 ms) | 7.3% dropped |
+| TPR / TNR | 1.000 / 1.000 (pooled: 18,970/18,970; 406,556/406,687) | 0.983 / 0.991 | same centroids as PL | 0.975 / 0.991 |
+
+Same input, classifier only: C takes 0.62 ms per frame on Run 9 truth at 60 fps (`classify_replay`, incl. CSV I/O) vs MATLAB's 4.2 ms, about 7x faster. Power per configuration needs a meter on the board's supply; the Vivado estimate (§5) doesn't depend on the software running.
+
+Reproduce:
+- PC pipeline: build and run `scripts/pc_pipeline_bench.c` (commands in its header), then `python3 scripts/classify_check.py results/pc_pipeline.csv.gz original_data/truth/SampleDataRun9.csv.gz`
+- MATLAB centroiding: `Tracker.getCentroids(I, 0.1)` with `tic`/`toc` on every frame of `SampleDataRun9_30fps.mp4` (frame read excluded; 118 spots per frame)
+- MATLAB classify/track: `Tracker(f, 0.1, 100, 10, 5, true, true, true, false)` on `original_data/mat/SampleDataRun9.mat`; `tic`/`toc` around `classify()` (minus the `DataReader` load) and `track()`, divided by 3,600 frames; mean of 3 runs
 
 ## Summary
 
