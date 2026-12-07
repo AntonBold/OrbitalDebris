@@ -5,12 +5,14 @@ plotUnknonwNumbers), so they can be compared with the baseline's results
 side by side.
 
     python3 scripts/make_baseline_figures.py      # writes results/figures/baseline_style/
+    python3 scripts/make_baseline_figures.py --poster   # (a) baseline vs (d) board, big text,
+                                                        # results/figures/poster/
 
-Input: results/run7.csv.gz (board, Run 9 video over HDMI) and the Run 9
+Input: results/test_runs/run7.csv.gz (board, Run 9 video over HDMI) and the Run 9
 truth. Board centroids are matched to truth spots as in classify_check.py
 (the first 10 frames of each segment are left out, like the baseline leaves
 out the first d). The per-centroid scores are cached in
-results/run7_scored.csv.gz (the matching takes ~7 min); delete it to redo.
+results/test_runs/run7_scored.csv.gz (the matching takes ~7 min); delete it to redo.
 
 Class 0 = star, 1 = object, as in the baseline. "Unknowns are objects"
 (ul 1) / "are stars" (ul 0) maps the classifier's unknown label either way.
@@ -34,9 +36,9 @@ from classify_check import load, align, segments, scored_frames  # noqa: E402
 
 RES = os.path.join(ROOT, "results")
 OUT = os.path.join(RES, "figures", "baseline_style")
-BOARD = os.path.join(RES, "run7.csv.gz")
+BOARD = os.path.join(RES, "test_runs", "run7.csv.gz")
 TRUTH = os.path.join(ROOT, "original_data", "truth", "SampleDataRun9.csv.gz")
-CACHE = os.path.join(RES, "run7_scored.csv.gz")
+CACHE = os.path.join(RES, "test_runs", "run7_scored.csv.gz")
 SKIP = 10
 
 # MATLAB default colours (confusionchart and area plots)
@@ -124,7 +126,7 @@ def shade(rgb, v):
     return tuple(1 - (1 - c) * v for c in rgb)
 
 
-def draw_confusion(ax, cm, title):
+def draw_confusion(ax, cm, title, classes=("0", "1"), fs=15, guide=False):
     """confusionchart layout: counts, row-normalized summary on the right,
     column-normalized summary below."""
     ax.set_xlim(0, 4.15)
@@ -135,7 +137,7 @@ def draw_confusion(ax, cm, title):
     def cell(x, y, color, text, light_text):
         ax.add_patch(plt.Rectangle((x, y), 1, 1, facecolor=color, edgecolor="#262626", linewidth=0.8))
         if text:
-            ax.text(x + 0.5, y + 0.5, text, ha="center", va="center", fontsize=15,
+            ax.text(x + 0.5, y + 0.5, text, ha="center", va="center", fontsize=fs * min(1.0, 7 / len(text)),
                     color="white" if light_text else "black")
 
     for t in range(2):
@@ -159,11 +161,15 @@ def draw_confusion(ax, cm, title):
         cell(p, 2.15, shade(CM_DIAG, right), "%.1f%%" % (100 * right), right > 0.5)
         cell(p, 3.15, shade(CM_OFF, wrong), "%.1f%%" % (100 * wrong) if cm[1 - p][p] else "", wrong > 0.5)
     for i in range(2):
-        ax.text(-0.12, i + 0.5, str(i), ha="right", va="center", fontsize=15)
-        ax.text(i + 0.5, 4.28, str(i), ha="center", va="top", fontsize=15)
-    ax.text(-0.45, 2.0, "True Class", rotation=90, ha="center", va="center", fontsize=16)
-    ax.text(1.0, 4.62, "Predicted Class", ha="center", va="top", fontsize=16)
+        ax.text(-0.12, i + 0.5, classes[i], ha="right", va="center", fontsize=fs)
+        ax.text(i + 0.5, 4.28, classes[i], ha="center", va="top", fontsize=fs)
+    pad = 0.45 + 0.17 * (max(len(c) for c in classes) - 1) * fs / 15
+    ax.text(-pad, 2.0, "True Class", rotation=90, ha="center", va="center", fontsize=fs + 1)
+    ax.text(1.0, 4.62, "Predicted Class", ha="center", va="top", fontsize=fs + 1)
     ax.set_title(title, pad=8)
+    if guide:   # name the summary blocks in the empty bottom-right corner
+        ax.text(2.3, 2.45, "\u2191 row %: share of\n   each true class", ha="left", va="top", fontsize=fs * 0.7)
+        ax.text(2.3, 3.35, "\u2190 column %: share of\n   each predicted class", ha="left", va="top", fontsize=fs * 0.7)
 
 
 def save(fig, name):
@@ -258,7 +264,66 @@ def fig_numbers(rows, frames):
     save(fig, "classification-unknown-numbers.png")
 
 
+def fig_poster(rows):
+    """Poster version: (a) baseline and (b) board only, unknowns as objects,
+    classes named, large text."""
+    global OUT
+    OUT = os.path.join(RES, "figures", "poster")
+    fig, axs = plt.subplots(1, 2, figsize=(14, 6.2))
+    fig.subplots_adjust(wspace=0.55)
+    names = ("Star", "Object")
+    draw_confusion(axs[0], BASELINE[1], "(a) MATLAB baseline", names, fs=20, guide=True)
+    draw_confusion(axs[1], confusion(rows, 1), "(b) FPGA + ARM board, live", names, fs=20, guide=True)
+    for ax in axs:
+        ax.title.set_fontsize(22)
+    keys = [plt.Rectangle((0, 0), 1, 1, facecolor=CM_DIAG, edgecolor="#262626"),
+            plt.Rectangle((0, 0), 1, 1, facecolor=shade(CM_OFF, 0.6), edgecolor="#262626")]
+    fig.legend(keys, ["Correct (darker = larger share)", "Misclassified"], loc="lower center",
+               ncol=2, fontsize=18, frameon=False, bbox_to_anchor=(0.5, -0.1))
+    save(fig, "confusion_baseline_vs_board.png")
+
+
+def fig_poster_bars(rows):
+    """Poster: the confusion matrices' four rates as paired bars, MATLAB vs board.
+    Same font and colours as make_figures.py's poster figures."""
+    global OUT
+    OUT = os.path.join(RES, "figures", "poster")
+
+    def rates(cm):
+        (ss, so), (os_, oo) = cm          # rows = true star, object; cols = predicted
+        return [100 * oo / (oo + os_), 100 * ss / (ss + so), 100 * oo / (oo + so), 100 * ss / (ss + os_)]
+
+    metrics = ["Debris found\n(true positive rate)", "Stars rejected\n(true negative rate)",
+               "Debris labels\ncorrect", "Star labels\ncorrect"]
+    series = [("MATLAB baseline (exact positions, 60 fps)", rates(BASELINE[1]), "#f47230"),
+              ("FPGA + ARM board (live 1080p30 HDMI)", rates(confusion(rows, 1)), "#257de0")]
+    with plt.rc_context({"font.family": "DejaVu Sans"}):
+        fig, ax = plt.subplots(figsize=(12, 6))
+        w = 0.22
+        for k, (name, vals, col) in enumerate(series):
+            xs = [i + (k - 0.5) * (w + 0.1) for i in range(len(metrics))]
+            ax.bar(xs, vals, width=w, color=col, label=name)
+            for x, v in zip(xs, vals):
+                ax.text(x, v + 1.5, "%.1f%%" % v, ha="center", va="bottom", fontsize=13, fontweight="bold")
+        ax.set_xticks(range(len(metrics)), metrics, fontsize=16)
+        ax.set_ylim(0, 112)
+        ax.set_yticks(range(0, 101, 25), ["%d%%" % y for y in range(0, 101, 25)], fontsize=16)
+        ax.set_ylabel("Rate (%)", fontsize=18)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+        ax.tick_params(axis="x", length=0)
+        ax.set_title("Debris vs. Star Classification on Run 9:\nMATLAB Baseline vs. FPGA + ARM Board",
+                     loc="center", fontsize=20, fontweight="bold", pad=14)
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1, frameon=False, fontsize=16)
+        save(fig, "classification_bars.png")
+
+
 def main():
+    if "--poster" in sys.argv[1:]:
+        rows = score()
+        fig_poster(rows)
+        fig_poster_bars(rows)
+        return
     rows = score()
     frames = longest_pass(rows)
     print("one pass: %d board frames" % len(frames))
