@@ -6,12 +6,12 @@ Demo: 2026-12-11. Freeze: Dec 4 (tag `demo-freeze`, demo-blocking fixes only). R
 
 | Left: source laptop | Middle: Genesys ZU | Right: lab PC |
 | --- | --- | --- |
-| Plays `SampleDataRun9.mp4` full screen on its own screen and on HDMI out | HDMI in → PL centroiding → PS classify + track → UART | Live annotated video (`render_run.py --live`) |
+| Plays `SampleDataRun9_30fps.mp4` full screen on its own screen and on HDMI out | HDMI in → PL centroiding → PS classify + track → UART | Live annotated video (`render_run.py --live`) |
 
 ## Setup (about 15 min)
 
 1. **Left:** HDMI to the board's RX port. Extended display (the run7 setup): board display at exactly 1920×1080, 30 Hz, no HiDPI scaling. Two mpv windows:
-   - board: `mpv --fs --fs-screen=1 --screen=1 --video-unscaled=yes --no-osc --osd-level=0 --cursor-autohide=always --loop original_data/video/SampleDataRun9.mp4`
+   - board: `mpv --fs --fs-screen=1 --screen=1 --video-unscaled=yes --video-sync=display-resample --no-osc --osd-level=0 --cursor-autohide=always --loop original_data/video/SampleDataRun9_30fps.mp4`
    - laptop: the same with `0` for both screen numbers and no `--video-unscaled=yes`
 
    (if the board copy plays on the laptop's own screen, swap the screen numbers)

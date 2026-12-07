@@ -22,12 +22,19 @@ vitis -s scripts/create_vitis.py          # after editing src/sw only: vitis -s 
 
 ```bash
 # laptop screen (for the audience)
-mpv --fs --fs-screen=0 --screen=0 --no-osc --osd-level=0 --cursor-autohide=always --loop original_data/video/SampleDataRun9.mp4
+mpv --fs --fs-screen=0 --screen=0 --no-osc --osd-level=0 --cursor-autohide=always --loop original_data/video/SampleDataRun9_30fps.mp4
 # board (must be 1:1)
-mpv --fs --fs-screen=1 --screen=1 --video-unscaled=yes --no-osc --osd-level=0 --cursor-autohide=always --loop original_data/video/SampleDataRun9.mp4
+mpv --fs --fs-screen=1 --screen=1 --video-unscaled=yes --video-sync=display-resample --no-osc --osd-level=0 --cursor-autohide=always --loop original_data/video/SampleDataRun9_30fps.mp4
 ```
 
 If the board's copy plays on the laptop's screen, swap the screen numbers.
+
+Use the 30 fps file (every other frame of `SampleDataRun9.mp4`, lossless, frames identical). With the 60 fps original, mpv's conversion to the 30 Hz output is uneven: the board sees the video advance 0–6 frames per frame instead of 2, so the objects jump. To remake it:
+
+```bash
+ffmpeg -i original_data/video/SampleDataRun9.mp4 -vf "select='not(mod(n\,2))',setpts=N/(30*TB)" -r 30 \
+    -c:v libx264 -qp 0 -preset veryslow -pix_fmt yuv420p original_data/video/SampleDataRun9_30fps.mp4
+```
 
 ## 3. Board
 
