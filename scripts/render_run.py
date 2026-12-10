@@ -2,10 +2,10 @@
 """Render a board run as a video: every centroid the board reported, its
 label, and its track, with a per-frame summary bar on top.
 
-    python3 scripts/render_run.py results/run6.csv -o results/run6.mp4
-    python3 scripts/render_run.py results/run6.csv -o results/run6.mp4 \\
+    python3 scripts/render_run.py results/test_runs/run6.csv -o results/video/run6.mp4
+    python3 scripts/render_run.py results/test_runs/run6.csv -o results/video/run6.mp4 \\
         --truth original_data/truth/SampleDataRun9.csv.gz          # mark errors
-    python3 scripts/render_run.py results/run6.csv -o clip.mp4 --frames 500 800 --scale 0.5
+    python3 scripts/render_run.py results/test_runs/run6.csv -o clip.mp4 --frames 500 800 --scale 0.5
 
 Input: scripts/telemetry_decode.py --csv output (frame,x,y,label[,tag]).
 

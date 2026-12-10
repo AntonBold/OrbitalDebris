@@ -97,7 +97,7 @@ Blanking must reach the boundary as `tvalid` low: no frame buffering, and no com
 ## Open Questions
 
 - [x] Threshold method and value (THR-3): MATLAB `rgb2gray` grey > 64 (`scripts/bd/integrate.tcl`). Verified on `SampleDataRun9.mp4`, where objects are grey 244 on 0.
-- [x] Pixel order (THR-1): confirmed on the board. Centroids match the source video pixel-exactly (`results/run2.csv`, 2026-11-13), which a swapped pair would break.
+- [x] Pixel order (THR-1): confirmed on the board. Centroids match the source video pixel-exactly (`results/test_runs/run2.csv`, 2026-11-13), which a swapped pair would break.
 
 ---
 

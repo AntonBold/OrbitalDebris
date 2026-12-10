@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the board's track ids (telemetry v2) against the ground truth.
 
-    python3 scripts/board_track_check.py results/run6.csv original_data/truth/SampleDataRun9.csv.gz
+    python3 scripts/board_track_check.py results/test_runs/run6.csv original_data/truth/SampleDataRun9.csv.gz
 
 The truth has labels but no object ids, so true tracks are built here: each
 true object is linked to the nearest true object in the previous truth frame

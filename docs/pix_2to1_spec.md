@@ -96,5 +96,5 @@ The HDMI → centroiding contract moves from the converter output to the thresho
 ## Open
 
 - [x] Start-of-frame gate (OUT-4) lives here: Behavior 9, P2-9. Decided 2026-11-10.
-- [x] Pixel order: confirmed on the board. Centroids match the source video pixel-exactly (`results/run2.csv`, 2026-11-13).
+- [x] Pixel order: confirmed on the board. Centroids match the source video pixel-exactly (`results/test_runs/run2.csv`, 2026-11-13).
 - [x] Custom RTL, not Xilinx `axis_dwidth_converter`: the IP can't implement the start-of-frame gate (Behavior 9), and it needs `tuser` per byte. Decided 2026-11-10.

@@ -1,8 +1,8 @@
 # Evaluation Results
 
-**Updated:** 2026-11-30 · Plan and method: [`evaluation_plan.md`](evaluation_plan.md)
+**Updated:** 2026-12-09 · Plan and method: [`evaluation_plan.md`](evaluation_plan.md)
 
-All runs use the Run 9 video (`original_data/video/SampleDataRun9.mp4`) played over HDMI at 1080p30, compared against `original_data/truth/SampleDataRun9.csv.gz`. Classifier settings: d = 5, `UNMATCHED_COST` 100, translation magnitude + translation angle + rotation centre.
+All board runs use the Run 9 video (`original_data/video/SampleDataRun9.mp4`, 60 fps) played over HDMI at 1080p30, so the board sees roughly every other frame. The demo plays `SampleDataRun9_30fps.mp4` (every other frame, lossless) instead, which gives an even 2 truth frames per board frame; no recorded run uses it yet. Runs are compared against `original_data/truth/SampleDataRun9.csv.gz`. Classifier settings: d = 5, `UNMATCHED_COST` 100, translation magnitude + translation angle + rotation centre.
 
 ## 1. Accuracy
 
@@ -14,11 +14,13 @@ All runs use the Run 9 video (`original_data/video/SampleDataRun9.mp4`) played o
 | run7 | 12.4 min, 14 passes | 2,030,006 | 0.975 | 0.991 | |
 | demo_test | 5.5 min, demo setup (two mpv windows, live viewer) | 920,693 | 0.974 | 0.991 | matches run7 |
 
+TPR/TNR are `classify_check.py`'s per-frame means. Pooled over all of run7 with unknowns counted as objects (the convention of the MATLAB baseline's ul-1 figures, used on the poster): TPR 0.982, TNR 0.991. Pooled with unknowns counted as stars: TPR 0.977.
+
 run7 confusion (truth \ board): object → 74,833 object, 1,343 star, 419 unknown; star → 18,088 object, 1,935,323 star.
 
 Host reference on the same frames (run7, `classify_check.py`): truth spots rounded to the board's pixels, TPR 0.976 / TNR 0.991; exact truth spots at 60 fps, TPR 1.000 / TNR 0.9999. The gap to 1.0 comes from the board seeing whole-pixel positions at 30 fps, not from the classifier.
 
-Reproduce: `python3 scripts/classify_check.py results/run7.csv.gz original_data/truth/SampleDataRun9.csv.gz`
+Reproduce: `python3 scripts/classify_check.py results/test_runs/run7.csv.gz original_data/truth/SampleDataRun9.csv.gz`
 
 ### Host C vs MATLAB baseline
 
@@ -34,7 +36,7 @@ Reproduce: `python3 scripts/classify_check.py results/run7.csv.gz original_data/
 
 run7: 1,864 id switches over 104,049 true-object observations.
 
-Reproduce: `python3 scripts/board_track_check.py results/run7.csv.gz original_data/truth/SampleDataRun9.csv.gz`
+Reproduce: `python3 scripts/board_track_check.py results/test_runs/run7.csv.gz original_data/truth/SampleDataRun9.csv.gz`
 
 ## 2. PL centroiding time per frame
 
@@ -42,7 +44,7 @@ Not measured on hardware yet (ILA, VER-2). Design: 1 pixel per clock at 75 MHz, 
 
 ## 3. PS time per frame (centroiding in the PL)
 
-From `results/run7.log` (`| timing` lines, 300-frame windows, A53 generic timer at 30 MHz, checked against the system counter over 10 s).
+From `results/test_runs/run7.log` (`| timing` lines, 300-frame windows, A53 generic timer at 30 MHz, checked against the system counter over 10 s).
 
 | Stage | Calm stretch (mean) | Busy stretch (window mean) | Worst frame |
 | --- | --- | --- | --- |
@@ -62,7 +64,7 @@ Same threshold (grey > 64), 4-connected labelling and centroid sums in C (`src/s
 | --- | --- | --- | --- | --- |
 | A53 (board, bare metal, -O2) | 21.3 ms | 8.9 ms | **30.2 ms** | 91% |
 | Laptop (Apple M-series, -O2) | 0.45 ms | 0.96 ms | 1.4 ms | 4% |
-| MATLAB `Tracker.getCentroids` | — | — | not measured (needs Image Processing Toolbox) | — |
+| MATLAB `Tracker.getCentroids` (laptop, every frame of the 30 fps video, §7) | 1.2 ms | 3.2 ms (`regionprops`) | 3.9 ms | 12% |
 | PL (`cca_top`) | in the stream | in the stream | 0 ms of CPU, keeps up at line rate | 0% |
 
 The software numbers start from a frame already in memory: without the PL, a VDMA would also have to write ~6 MB per frame to DDR, which is not counted here.
@@ -93,11 +95,11 @@ The 16 RAMB36 in `centroiding` are the shared result BRAM read by the PS.
 | `centroiding` hierarchy | 0.109 W |
 | of which `cca_top` | **0.034 W** |
 
-Sources: `results/utilization.txt`, `results/utilization_hier.txt`, `results/power.txt`, `results/timing.txt`.
+Sources: `results/reports/utilization.txt`, `results/reports/utilization_hier.txt`, `results/reports/power.txt`, `results/reports/timing.txt`.
 
 ## 6. Robustness
 
-From run7 (`results/run7.log`, `results/run7.csv.gz`):
+From run7 (`results/test_runs/run7.log`, `results/test_runs/run7.csv.gz`):
 
 - **Soak:** 12.4 min continuous (22,276 frames), no crash or restart.
 - **Frame drops:** 1,636 (7.3%), all in the busy first ~16 s of each video loop, 100–190 per loop, no growth over the run; none in the rest of the video. Cause: classify time (§3), not telemetry.
@@ -109,7 +111,7 @@ Measured 2026-12-06. PC: Apple M-series laptop, `-O2`. Run 9.
 
 | Metric | MATLAB baseline (PC) | C, software centroids (PC) | C, software centroids (A53) | PL centroids + C on A53 (board) |
 | --- | --- | --- | --- | --- |
-| Input | 30 fps video (centroiding); truth positions, 60 fps (classify, track) | 30 fps video | 30 fps video | 30 fps video over HDMI |
+| Input | 30 fps video (centroiding); truth positions, 60 fps (classify, track) | 30 fps video | 3 Run 9 frames (§4) | Run 9 over HDMI at 1080p30 (run7) |
 | Centroiding per frame | 3.9 ms mean (`getCentroids`: binarize 1.2 + `regionprops` 3.2), 5.8 ms p99 | 1.35 ms mean | 30.2 ms | 0 ms CPU; ~30 µs after the last pixel |
 | Classify per frame | 4.2 ms mean | 0.61 ms mean (3.3 ms p99, 11 ms max) | 4–34 ms (as board) | 4–6 ms calm, 20–34 ms busy window, 271 ms max |
 | Track per frame | 0.12 ms mean | 0.01 ms mean | < 0.1 ms (as board) | < 0.1 ms |
@@ -126,8 +128,9 @@ Reproduce:
 
 ## Summary
 
-Figures: `results/figures/` (`python3 scripts/make_figures.py`).
+Figures: `results/figures/` (`python3 scripts/make_figures.py`, `python3 scripts/make_baseline_figures.py`; `--poster` for the poster versions).
 
 - Centroiding in the PL costs 3.8% of the device's LUTs and ~34 mW, keeps up with 1080p30 at line rate and leaves the PS free. The same work in software takes 30.2 ms per frame on the A53, 91% of the frame budget.
 - Classification on the board matches the host and the MATLAB baseline; accuracy (TPR 0.975–0.983, TNR 0.991) is limited by whole-pixel 30 fps input, not by the implementation.
+- Against the other configurations (§7): the MATLAB baseline takes ~8.2 ms per frame on a laptop and C on a laptop ~2 ms; on the A53 without the PL every frame misses the 33.3 ms budget (≥ 42 ms).
 - The remaining real-time limit is classification in busy scenes (Hungarian matching), which drops 7% of frames in the busy part of the video.

@@ -3,7 +3,7 @@
 the board.
 
     python3 scripts/golden/png_frame.py frame.png --thr 64
-    python3 scripts/golden/png_frame.py frame.png --thr 64 --csv results/run1.csv --frame 91
+    python3 scripts/golden/png_frame.py frame.png --thr 64 --csv results/test_runs/run1.csv --frame 91
     python3 scripts/golden/png_frame.py frame.png --thr 64 --out golden.csv
 
 Threshold: the same integer compare as src/hdl/threshold.sv,

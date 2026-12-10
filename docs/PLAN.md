@@ -12,15 +12,22 @@ Demo: 2026-12-11. Req IDs → https://claude.ai/artifact/Qs3cKKW3BTtnfsy52Njzy5.
 
 ## State (2026-11-13)
 
-- **End to end on live HDMI:** `SampleDataRun9.mp4` at 1080p30 → threshold → `pix_2to1` → `cca_top` → PS at 30 frames/s, no frames skipped. Board centroids match the source video pixel-exactly (`results/run2.csv`, 10 frames checked with `scripts/golden/png_frame.py`).
+- **End to end on live HDMI:** `SampleDataRun9.mp4` at 1080p30 → threshold → `pix_2to1` → `cca_top` → PS at 30 frames/s, no frames skipped. Board centroids match the source video pixel-exactly (`results/test_runs/run2.csv`, 10 frames checked with `scripts/golden/png_frame.py`).
 - Routed timing at 75 MHz: WNS +0.65 ns.
 - PS built with `-O2`. At ~120 centroids/frame classify + track keeps up.
 
 ## State (2026-11-23): classification
 
 - **PS classifier matches the MATLAB/paper baseline** (branch `classifier-fixes`): GESD as MATLAB `isoutlier`, rotation-center median, rotation frames, positions in `double`, `matchpairs`-equivalent assignment, rotation/translation prediction, delay `d`. Host harness: Run 1 TPR 0.901 / TNR 0.995, Run 5 0.9999 / 0.998.
-- **On the board, d = 5** (chosen with `scripts/classify_sweep.py` on board-like Run 9: whole pixels, 30 fps): TPR 0.983, TNR 0.991, ~1 false object per frame (`results/run5.csv`, checked with `scripts/classify_check.py`). The board reproduces the host's labels exactly; the limit is the whole-pixel video, not the code. d = 1 gave TPR 0.625 (`results/run4.csv`).
+- **On the board, d = 5** (chosen with `scripts/classify_sweep.py` on board-like Run 9: whole pixels, 30 fps): TPR 0.983, TNR 0.991, ~1 false object per frame (`results/test_runs/run5.csv`, checked with `scripts/classify_check.py`). The board reproduces the host's labels exactly; the limit is the whole-pixel video, not the code. d = 1 gave TPR 0.625 (`results/test_runs/run4.csv`).
 - **Known limitation:** after a scene discontinuity (video loop, HDMI re-lock) the PS drops ~30 frames over ~1.5 s, because for 2d frames the matcher pairs unrelated star fields (its worst case), then recovers. Steady state: 0 dropped frames. Accepted; a faster solver (Jonker–Volgenant) is the fix if needed.
+
+## State (2026-12-09): demo-ready
+
+- **Frozen** at tag `demo-freeze` (Dec 4). Results: [`evaluation_results.md`](evaluation_results.md). How to run: [`board-run.md`](board-run.md). Demo: [`demo-plan.md`](demo-plan.md).
+- **run7 (12.4 min soak, 22,276 frames):** TPR 0.975 / TNR 0.991, 95.9% of object observations tracked, no crash. HDMI replug recovers without a restart. Routed WNS +1.3 ns overall, +1.5 ns on the 75 MHz clock.
+- **Frame drops (supersedes the 11-23 limitation):** 7.3% of frames, all in the busy first ~16 s of each video loop, when classify takes longer than a frame. None in the rest of the video.
+- **Demo source:** `SampleDataRun9_30fps.mp4` (every other frame of the 60 fps file) so the board sees an even 2 truth frames per frame. All recorded runs so far used the 60 fps file.
 
 ## Open
 
@@ -68,14 +75,14 @@ Exit: fresh clone builds, timing met, RX locks with the merged app.
 Exit: test image matches golden; 10 min without fault.
 
 - [ ] (Shared) VER-3: known test image → board = `cca_golden.py`
-- [x] (Adam) Star-field video over HDMI vs golden: pixel-exact (`results/run2.csv`)
-- [ ] (Shared) 10-min soak; HDMI replug relocks and starts on `tuser`
+- [x] (Adam) Star-field video over HDMI vs golden: pixel-exact (`results/test_runs/run2.csv`)
+- [x] (Shared) 10-min soak; HDMI replug relocks and starts on `tuser` (run7)
 
 ## Phase 4 — freeze (Dec 4–10)
 
-- [ ] Dec 4: tag `demo-freeze`; demo-blocking fixes only
-- [ ] `docs/demo-runbook.md`, run by the other person
-- [ ] Backup video; 3 rehearsals, one on the fallback
+- [x] Dec 4: tag `demo-freeze`; demo-blocking fixes only
+- [ ] Runbook ([`board-run.md`](board-run.md) + [`demo-plan.md`](demo-plan.md)) written; still to be run by the other person
+- [ ] Backup video; 3 rehearsals, one on the fallback (tracked in [`demo-plan.md`](demo-plan.md))
 
 ## Risks
 

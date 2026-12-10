@@ -1,8 +1,9 @@
 # Figures
 
-Two sets, both made from the same board run (**run7**, 2026-11-30):
+Three sets, all made from the same board run (**run7**, 2026-11-30):
 
 - **Top level (`1_…` to `7_…`):** poster figures, the argument for the design (speed, cost, accuracy). Made by `scripts/make_figures.py`.
+- **`poster/`:** the versions on the demo poster, with larger text: `1_…` to `6_…` from `make_figures.py --poster`, plus `classification_bars.png` (MATLAB baseline vs board as paired bars: TPR, TNR and the precision of each label, unknowns counted as objects) and `confusion_baseline_vs_board.png` (panels (a) and (d) of the four-way comparison below) from `make_baseline_figures.py --poster`.
 - **`baseline_style/`:** classification results drawn in the same format as the professor's MATLAB figures (`original_matlab/Tracker.m`), so they can be compared side by side. Made by `scripts/make_baseline_figures.py`.
 
 Both scripts need `pip install matplotlib`. Numbers are also tabled in `docs/evaluation_results.md`.
@@ -11,10 +12,10 @@ Both scripts need `pip install matplotlib`. Numbers are also tabled in `docs/eva
 
 | File | What it is |
 | --- | --- |
-| `results/run7.csv.gz` | **The board's output.** Every centroid the FPGA found, the label the ARM gave it (object / star / unknown) and its track id, for every frame. 12.4 min of the Run 9 video played over HDMI in a loop (14 passes, 22,276 frames). |
-| `results/run7.log` | The board's text output from the same run: per-stage ARM timing every 300 frames, the software-centroiding benchmark, dropped-frame markers. |
+| `results/test_runs/run7.csv.gz` | **The board's output.** Every centroid the FPGA found, the label the ARM gave it (object / star / unknown) and its track id, for every frame. 12.4 min of the Run 9 video played over HDMI in a loop (14 passes, 22,276 frames). |
+| `results/test_runs/run7.log` | The board's text output from the same run: per-stage ARM timing every 300 frames, the software-centroiding benchmark, dropped-frame markers. |
 | `original_data/truth/SampleDataRun9.csv.gz` | **Ground truth** from the simulation: the true position and true label of every spot in every frame of the Run 9 video (3,600 frames at 60 fps). Essentially the data the professor's MATLAB was given. |
-| `results/utilization*.txt`, `power.txt`, `timing.txt` | Vivado reports for the bitstream run7 used. |
+| `results/reports/utilization*.txt`, `power.txt`, `timing.txt` | Vivado reports for the bitstream run7 used. |
 
 Run 9 is "slow Z-axis rotation". Class 0 = star, 1 = object (debris), as in the professor's figures.
 
@@ -46,13 +47,13 @@ Frames the ARM did not get to, per 10 s, over the 12.4-minute run. Drops come in
 
 How much of the FPGA (Zynq UltraScale+ XCZU5EV) the design uses. Blue is our centroiding core (`cca_top`: grouping pixels into spots and summing each spot's coordinates); grey is everything else (the HDMI receiver, the AXI interconnect, the interface to the ARM). The core uses **3.8% of the LUTs**, 1.1% of the flip-flops, one small block RAM and no DSPs. Block RAM is counted in 36 Kb tiles (a RAMB18 is half a tile).
 
-*Data:* `results/utilization_hier.txt` (`cca_top_0` vs the whole design).
+*Data:* `results/reports/utilization_hier.txt` (`cca_top_0` vs the whole design).
 
 ### `5_power.png`: power
 
 Estimated on-chip power, 3.74 W in total. The centroiding core is **~34 mW**. The ARM processing system dominates (2.80 W, including its static power); the HDMI receiver figure includes its transceivers.
 
-*Data:* `results/power.txt`. This is Vivado's estimate from default switching activity (it rates it "low confidence"), not a measurement; quote it as an estimate. "Other" is the total minus the listed parts.
+*Data:* `results/reports/power.txt`. This is Vivado's estimate from default switching activity (it rates it "low confidence"), not a measurement; quote it as an estimate. "Other" is the total minus the listed parts.
 
 ### `6_accuracy.png`: classification accuracy
 
@@ -136,6 +137,8 @@ The professor's Run 9 folder used d = 1; (b) to (d) use d = 5, the board's setti
 ```bash
 python3 scripts/make_figures.py             # top-level figures (~20 s)
 python3 scripts/make_baseline_figures.py    # baseline_style/ (~10 min the first time, then seconds)
+python3 scripts/make_figures.py --poster    # poster/ versions of the top-level figures
+python3 scripts/make_baseline_figures.py --poster   # poster/classification_bars.png, confusion_baseline_vs_board.png
 ```
 
-`make_baseline_figures.py` caches the per-centroid scoring of run7 in `results/run7_scored.csv.gz`; delete it to redo the matching. Values copied from `classify_check.py` (figure 6 and panels (b)/(c)) need updating by hand if run7 is replaced.
+`make_baseline_figures.py` caches the per-centroid scoring of run7 in `results/test_runs/run7_scored.csv.gz`; delete it to redo the matching. Values copied from `classify_check.py` (figure 6 and panels (b)/(c)) need updating by hand if run7 is replaced.

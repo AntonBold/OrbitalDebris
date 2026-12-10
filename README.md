@@ -5,12 +5,12 @@ FPGA-accelerated video processing pipeline for classifying and tracking orbital 
 - **PL (FPGA fabric, SystemVerilog):** binarized 1920×1080 video in, streaming connected-component analysis (single-pass CCL + per-object area and coordinate sums), results written to a shared BRAM, one interrupt per frame.
 - **PS (ARM Cortex-A53, bare-metal C):** reads the centroids on the interrupt, runs the advisor's classification (assignment + GESD outlier test) and tracking, and streams results over UART.
 
-**Status (2026-11-13): end-to-end on live HDMI video.** A laptop plays the advisor's star-field video (`SampleDataRun9.mp4`) full-screen over HDMI at 1920×1080p30. The board thresholds it, runs CCA in the PL, and classifies and tracks on the PS at the full 30 frames/s (no frames skipped). Every board centroid matched the source video pixel-exactly in the frames checked (`results/run2.csv` against `scripts/golden/png_frame.py`; 10 frames, 116–123 objects each, 0 missing, 0 extra). Timing is met at 75 MHz (WNS +0.65 ns).
+**Status (2026-12-09): demo-ready, code frozen (tag `demo-freeze`).** A laptop plays the advisor's star-field video (Run 9) full-screen over HDMI at 1920×1080p30. The board thresholds it, runs CCA in the PL, and classifies and tracks on the PS. A live viewer on the lab PC draws the board's labels and track IDs over the video. Every board centroid matched the source video pixel-exactly in the frames checked (`results/test_runs/run2.csv` against `scripts/golden/png_frame.py`; 10 frames, 116–123 objects each, 0 missing, 0 extra). Timing is met at 75 MHz (WNS +1.3 ns overall, +1.5 ns on the 75 MHz clock). Full results: [`docs/evaluation_results.md`](docs/evaluation_results.md).
 
 - **Pipeline:** HDMI RX Subsystem (2 px/clk) → `threshold` (grey > 64) → `pix_2to1` (2 px/beat → 1 px/clk, start-of-frame gate) → `cca_top` → BRAM + interrupt → PS → UART telemetry.
-- **Classification (2026-11-23):** the PS classifier now matches the advisor's MATLAB/paper baseline. On the board (Run 9 over HDMI, delay d = 5) it finds 98.3% of objects with 99.1% of stars correct (`results/run5.csv` against the ground truth in `original_data/`, `scripts/classify_check.py`). The remaining error comes from the video's whole-pixel positions, not the code.
-- **Known limitation:** after a scene discontinuity (the video looping, an HDMI re-lock) the PS skips ~30 frames over ~1.5 s, then recovers. No frames are skipped in steady state.
-- **Not yet verified:** tracking IDs on the board; a 10-minute soak; HDMI replug.
+- **Accuracy (run7, 12.4 min, 22,276 frames, 2.03 M spots):** TPR 0.975 / TNR 0.991 (per-frame mean; pooled with unknowns counted as objects, as in the MATLAB baseline's figures: 0.982 / 0.991). 95.9% of object observations get a track ID. The gap to MATLAB comes from the video's whole-pixel positions at 30 fps, not the code.
+- **Cost:** `cca_top` uses 3.8% of LUTs and ~34 mW (Vivado estimate). The same centroiding in software takes 30.2 ms per frame on the A53 (91% of the frame).
+- **Known limitation:** 7.3% of frames are dropped, in the busy first ~16 s of each video loop, when classify takes longer than a frame. None are dropped in steady state. A 12.4-minute soak and an HDMI replug both recovered without a restart.
 - **Fallback build:** `create_project.tcl -tclargs pattern` swaps HDMI for the on-chip test pattern (3 static shapes + 1 moving square).
 
 ---
@@ -48,7 +48,7 @@ Earlier branches were merged and deleted: `centroiding` (CCA, PR #2), `pl_ps` (P
 | `src/xdc/` | Pin constraints (Digilent Genesys ZU rev C XDC, HDMI pins enabled) | XDC |
 | `src/bd/` | `hdmi_rx/hdmi_rx.bd`: Anthony's original HDMI RX design, kept for reference only. The block design is built from Tcl by `scripts/create_project.tcl` (`scripts/bd/integrate.tcl` + `*_hier.tcl`) | Vivado BD |
 | `src/sim/` | QuestaSim/ModelSim run scripts | Tcl / sh |
-| `scripts/` | Build flow (`create_project.tcl`, `generate_bitstream.tcl`, `create_vitis.py`, `build_app.py`, `run_board.tcl`), block design (`bd/integrate.tcl` top, `bd/hdmi_hier.tcl`, `bd/centroid_hier.tcl`; `bd/pl_ps.tcl` legacy), simulation (`simulate.sh`, `filelists/`), regressions (`regress.sh`, `golden/`), screenshot-vs-board check (`golden/png_frame.py`), telemetry decoder (`telemetry_decode.py`) | Tcl / Python / sh |
+| `scripts/` | Build flow (`create_project.tcl`, `generate_bitstream.tcl`, `create_vitis.py`, `build_app.py`, `run_board.tcl`), block design (`bd/integrate.tcl` top, `bd/hdmi_hier.tcl`, `bd/centroid_hier.tcl`; `bd/pl_ps.tcl` legacy), simulation (`simulate.sh`, `filelists/`), regressions (`regress.sh`, `golden/`), screenshot-vs-board check (`golden/png_frame.py`), telemetry decoder (`telemetry_decode.py`), live/recorded annotated video (`render_run.py`), scoring against ground truth (`classify_check.py`, `board_track_check.py`, `track_check.py`), host replays (`classify_replay.c`, `track_replay.c`), software-centroiding benchmarks (`sw_cca_bench.c`, `pc_pipeline_bench.c`), result figures (`make_figures.py`, `make_baseline_figures.py`) | Tcl / Python / C / sh |
 | `compression_scripts/` | Converts grayscale video to the 1-bit-per-pixel format, and plays it back (own README) | Python |
 | `original_data/` | The advisor's datasets: videos, ground truth, fetch/export scripts (own README) | MP4 / CSV / MATLAB |
 | `original_matlab/` | The advisor's MATLAB reference implementation of the classifier and tracker, copied from [`nnategh/orbital-debris`](https://github.com/nnategh/orbital-debris) | MATLAB |
@@ -66,6 +66,10 @@ Earlier branches were merged and deleted: `centroiding` (CCA, PR #2), `pl_ps` (P
 | [`docs/PLAN.md`](docs/PLAN.md) | HDMI → centroiding integration plan and status, to the Dec 11 demo |
 | [`docs/pl-ps_interface_spec.md`](docs/pl-ps_interface_spec.md) | PL → PS handoff (v0.3): BRAM layout, word formats, interrupt protocol, reset, frame trigger, limits |
 | [`docs/uart-telemetry.md`](docs/uart-telemetry.md) | Binary UART telemetry packet format (1500000 baud) and the decoder |
+| [`docs/board-run.md`](docs/board-run.md) | How to build, program and run the board, from a clean clone to a live annotated run |
+| [`docs/demo-plan.md`](docs/demo-plan.md) | Dec 11 demo: layout, setup, talking points, fallbacks, checklist |
+| [`docs/evaluation_plan.md`](docs/evaluation_plan.md) | What was measured for the final evaluation, and how |
+| [`docs/evaluation_results.md`](docs/evaluation_results.md) | Final results: accuracy, timing, FPGA cost, robustness, configuration comparison |
 | `compression_scripts/README.md` | How to produce 1-bit-per-pixel test video |
 
 ### Figures
@@ -74,6 +78,7 @@ Earlier branches were merged and deleted: `centroiding` (CCA, PR #2), `pl_ps` (P
 | --- | --- | --- |
 | `docs/top_level_cca_architecture.jpg` | Top-level CCA hardware architecture | **TODO:** source/tool |
 | `docs/feature_extract_top_bd.jpg` | Feature-extract module block diagram | **TODO:** source/tool |
+| `results/figures/` | Result figures (frame budget, PS timing, frame drops, FPGA resources, power, accuracy, MATLAB-style confusion matrices) and the poster versions in `poster/` | `scripts/make_figures.py`, `scripts/make_baseline_figures.py` ([README](results/figures/README.md)) |
 | `docs/golden_model_flow.svg` / `.png` | How the golden model checks the hardware: the same frame goes through the RTL and an independent flood-fill model, and the BRAM contents are compared | Hand-written SVG, rendered to PNG with `rsvg-convert` |
 
 Simulation results are printed by the testbenches, not saved as figures. Waveforms go to `sim/build/dump.vcd` when requested (GTKWave). **TODO:** put the figures in a slide deck with a caption for each.
@@ -87,7 +92,10 @@ Simulation results are printed by the testbenches, not saved as figures. Wavefor
 | `sweep_results.csv` | Not in repo. **TODO:** add with the sweep script | Classifier parameter sweep (960 configurations), report §7.3 |
 | `compression_scripts/onebpp_vid/process_attempt1` | In repo | 1-bit-per-pixel test video, 15 frames of 1920×1080 |
 | Golden-model vectors | Generated into `sim/build/vectors/` by each testbench run (not stored) | Random and directed frames plus expected centroids, reproducible from the printed seed |
-| Board telemetry captures | Produced by `scripts/telemetry_decode.py --csv run.csv` (not stored yet) | Per-frame centroids and labels from the board |
+| Board telemetry captures | `results/test_runs/` (`run1`–`run7`, `demo_test`; `run7.log` is run7's text output). Produced by `render_run.py --live … --csv` or `telemetry_decode.py --csv` | Per-frame centroids, labels and track IDs from the board. run7 is the main result |
+| Vivado reports | `results/reports/` | Utilization, power and timing of the bitstream run7 used |
+| PC software pipeline output | `results/pc_pipeline.csv.gz` | `pc_pipeline_bench.c` on `SampleDataRun9_30fps.mp4` |
+| Golden frame checks | `results/golden/` | Early screenshots and golden centroids from HDMI bring-up |
 
 ### References and acknowledgements
 
@@ -126,33 +134,17 @@ Simulation results are printed by the testbenches, not saved as figures. Wavefor
 
 ## Building and running on the board
 
-Everything Vivado and Vitis generate (`build/`, `vitis/`) is gitignored and is recreated from the repo. Run from the repo root, with Vivado/Vitis 2025.2 on `PATH`:
+Step-by-step instructions (build, HDMI source laptop, live viewer, programming, scoring a run, troubleshooting) are in [`docs/board-run.md`](docs/board-run.md). In short, from the repo root with Vivado/Vitis 2025.2 on `PATH`:
 
 ```bash
-# 1. Vivado project (board files from boards/, block design from scripts/bd/integrate.tcl)
-#    default: HDMI input.  -tclargs pattern: on-chip test pattern instead
-vivado -mode batch -source scripts/create_project.tcl -log create.log -nojournal
-
-# 2. Bitstream + build/pl_ps.xsa (prints WNS at the end). Last argument = parallel jobs
+vivado -mode batch -source scripts/create_project.tcl -log create.log -nojournal      # -tclargs pattern: test pattern instead of HDMI
 vivado -mode batch -source scripts/generate_bitstream.tcl -log build/bit.log -nojournal -tclargs $(nproc)
-
-# 3. Vitis platform + app from the XSA -> vitis/debris_app/build/debris_app.elf
-vitis -s scripts/create_vitis.py
-#    after editing src/sw only:  vitis -s scripts/build_app.py
-
-# 4. Board in JTAG boot mode. Start the decoder, then program and run
-python3 scripts/telemetry_decode.py --baud 1500000 /dev/ttyUSB1 --csv results/run.csv   # terminal 1
-xsdb scripts/run_board.tcl                                 # terminal 2
+vitis -s scripts/create_vitis.py                                                       # after editing src/sw only: scripts/build_app.py
+python3 scripts/render_run.py --live /dev/ttyUSB1 --scale 0.5 --csv results/run.csv  # terminal 1
+xsdb scripts/run_board.tcl                                                             # terminal 2
 ```
 
-`run_board.tcl` doesn't use Vitis's Run button, which hangs on this board. It runs `psu_init`, programs the PL and starts the app over JTAG.
-
-**HDMI source (laptop):** set the board's display to exactly 1920×1080 (30 Hz, extended, no HiDPI scaling) and play the video full-screen at 1:1, with no player controls or cursor. Objects are single pixels, so any scaling destroys them:
-
-```bash
-mpv --fs --fs-screen=1 --screen=1 --video-unscaled=yes --no-osc --osd-level=0 \
-    --cursor-autohide=always --loop SampleDataRun9.mp4
-```
+`build/` and `vitis/` are generated and gitignored. `run_board.tcl` doesn't use Vitis's Run button, which hangs on this board.
 
 **Pattern build:** with `FREE_RUN 1` in `src/sw/main.c`, the PS starts the test pattern itself through an AXI GPIO. With `FREE_RUN 0`, press BTN2 for each frame.
 

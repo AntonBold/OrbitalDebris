@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the board's star/object labels against the advisor's ground truth.
 
-    python3 scripts/classify_check.py results/run2.csv original_data/truth/SampleDataRun9.csv.gz
+    python3 scripts/classify_check.py results/test_runs/run2.csv original_data/truth/SampleDataRun9.csv.gz
 
 1. Align: each board frame is matched to the truth frame whose spots it lands
    on (board pixel = round(truth) - 1: MATLAB is 1-indexed).

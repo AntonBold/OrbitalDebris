@@ -37,8 +37,8 @@ Demo: 2026-12-11. Freeze: Dec 4 (tag `demo-freeze`, demo-blocking fixes only). R
 
 ## Before Dec 11
 
-- [x] Run one pass on the demo setup with the live viewer and run `classify_check.py` on the CSV. It should match run7: done 2026-12-01 (`results/demo_test.csv.gz`), TPR 0.974 / TNR 0.991, viewer drew 9,342 of 9,343 frames, 0 CRC errors
+- [x] Run one pass on the demo setup with the live viewer and run `classify_check.py` on the CSV. It should match run7: done 2026-12-01 (`results/test_runs/demo_test.csv.gz`), TPR 0.974 / TNR 0.991, viewer drew 9,342 of 9,343 frames, 0 CRC errors
 - [ ] On the lab PC: `which mpv`, if missing, `sudo apt install mpv`
-- [ ] Make the backup video: `render_run.py results/run7.csv.gz -o results/demo_backup.mp4 --truth …` (one loop). Put a copy on two laptops
+- [ ] Make the backup video: `render_run.py results/test_runs/run7.csv.gz -o results/video/demo_backup.mp4 --truth original_data/truth/SampleDataRun9.csv.gz --frames FIRST LAST` (one loop, about 1,600 board frames). Put a copy on two laptops
 - [ ] Three rehearsals: one run by the teammate, one on the backup video
 - [ ] Presentation draft to the advisor before rehearsal 3
