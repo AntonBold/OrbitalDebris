@@ -13,6 +13,14 @@ FPGA-accelerated video processing pipeline for classifying and tracking orbital 
 - **Known limitation:** 7.3% of frames are dropped, in the busy first ~16 s of each video loop, when classify takes longer than a frame. None are dropped in steady state. A 12.4-minute soak and an HDMI replug both recovered without a restart.
 - **Fallback build:** `create_project.tcl -tclargs pattern` swaps HDMI for the on-chip test pattern (3 static shapes + 1 moving square).
 
+**Input:** one frame of the Run 9 video as the board receives it over HDMI. Every spot is a single pixel (enlarged to 5×5 here so it shows); stars and debris look identical.
+
+![Input frame: Run 9 video, frame 154](results/figures/7_input_frame.png)
+
+**Output:** the same frame as the board classified and tracked it (board frame 2279 of run7, redrawn from its telemetry by `scripts/render_run.py`). Gray dots are spots labelled stars; coloured boxes are debris with their track ID and a trail of recent positions. The top bar shows this frame against ground truth: 10 of 10 debris found, 0 false alarms.
+
+![Output frame: board frame 2279, classified and tracked](results/figures/7_annotated_frame.png)
+
 ---
 
 ## Project materials

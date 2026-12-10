@@ -71,6 +71,11 @@ The board matches the PC with the same input; the gap to 1.0 comes from the inpu
 
 Board frame 2279 redrawn from `run7.csv.gz` by `scripts/render_run.py`: grey dots are spots the board labelled stars, coloured boxes are debris with their track id (`#585` etc.) and a dotted trail of where that track has been. The bar at the top gives the frame's counts and, checked against truth, this frame's hits and errors (10 debris found, 0 false alarms, 0 missed) and the running TPR/TNR of the clip. Errors would show as a red **FP** (a star called debris) or a red ring with **MISS** (debris called a star).
 
+
+### `7_input_frame.png`: the same frame as the board received it
+
+`SampleDataRun9.mp4` frame 154 (0-based; truth frame 155), the video frame the board showed as its frame 2279: all 123 of the board's centroids land on its spots. Each spot is a single pixel in the video, grown to 5×5 here so it survives scaling down. Stars and debris look the same; telling them apart is the classifier's job.
+
 ---
 
 ## `baseline_style/`: in the format of the professor's figures

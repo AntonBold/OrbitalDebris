@@ -9,7 +9,7 @@ benchmark) and the Vivado reports (results/reports/utilization_hier.txt,
 results/reports/power.txt).
 Accuracy numbers come from scripts/classify_check.py on run7 (8 min to
 re-run) and are written below. The annotated video still is made with
-scripts/render_run.py. Needs matplotlib (pip install matplotlib) and ffmpeg.
+scripts/render_run.py, and the matching input frame with ffmpeg. Needs matplotlib (pip install matplotlib) and ffmpeg.
 
 PNG at 300 dpi on white, sized for a PowerPoint poster.
 """
@@ -321,6 +321,19 @@ def fig_still(frame=2279, lead=40):
         print("wrote", os.path.relpath(out, ROOT))
 
 
+def fig_input(video_frame=154):
+    """The source video frame the board saw as its frame 2279 (fig_still):
+    SampleDataRun9.mp4 frame 154 (0-based) = truth frame 155, which matches all
+    123 of the board's centroids (classify_check.align). Each spot is one pixel,
+    so they are grown to 5x5 (two 3x3 dilations) to stay visible when scaled down."""
+    out = os.path.join(OUT, "7_input_frame.png")
+    subprocess.run(["ffmpeg", "-v", "error", "-y",
+                    "-i", os.path.join(ROOT, "original_data", "video", "SampleDataRun9.mp4"),
+                    "-vf", "select=eq(n\\,%d),format=gray,dilation,dilation" % video_frame,
+                    "-frames:v", "1", out], check=True)
+    print("wrote", os.path.relpath(out, ROOT))
+
+
 def poster_mode():
     """Same figures on a smaller canvas: every text size stays in points, so
     relative to the figure it is POSTER_SHRINK times larger."""
@@ -350,6 +363,7 @@ def main():
     fig_accuracy()
     if not poster:
         fig_still()
+        fig_input()
 
 
 if __name__ == "__main__":
