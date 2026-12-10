@@ -39,7 +39,7 @@
 #endif
 #define FREE_RUN 1
 
-// Per-stage PS time per frame (docs/evaluation_plan.md, item 3), from the A53
+// Per-stage PS time per frame (docs/evaluation_results.md, section 3), from the A53
 // generic timer. Every TIMING_WINDOW frames one text line goes out with
 // min/mean/max in microseconds per stage; the decoder shows it as "| timing ...".
 // Telemetry time includes waiting on the UART (outbyte polls the TX FIFO).
@@ -230,8 +230,6 @@ int main(void)
             timed_frames = 0;
 #endif
         }
-
-        // TODO: write results back to PL for HDMI overlay
     }
 
     return 0;

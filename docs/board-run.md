@@ -1,6 +1,6 @@
 # Running the Board
 
-How to go from a clean clone to a live annotated run. Everything runs on the lab PC (`vivadoclinic`, where the HDMI licence is node-locked), except step 2, which runs on the source laptop. Run commands from the repo root. Demo layout and fallbacks: [`demo-plan.md`](demo-plan.md).
+How to go from a clean clone to a live annotated run. Everything runs on the lab PC (`vivadoclinic`, where the HDMI licence is node-locked), except step 2, which runs on the source laptop. Run commands from the repo root.
 
 ## 1. Build (once, or after a change)
 

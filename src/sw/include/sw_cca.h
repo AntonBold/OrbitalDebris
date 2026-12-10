@@ -2,7 +2,7 @@
 #define SW_CCA_H
 
 // Software-only centroiding: what the PL's threshold + cca_top do, in C on a
-// CPU (docs/evaluation_plan.md, item 4). Used to time the software
+// CPU (docs/evaluation_results.md, section 4). Used to time the software
 // alternative against the PL, on the A53 (sw_bench.c) and on a laptop
 // (scripts/sw_cca_bench.c). Not part of the frame path.
 

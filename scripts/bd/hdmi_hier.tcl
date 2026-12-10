@@ -8,7 +8,7 @@
 # and it must match the real DRP clock. It's used only inside the video PHY.
 #
 # Built from Anthony's design (scripts/hdmi_rx_export.tcl), with every
-# PS-supplied clock on the one PL clock (<clk_mhz>, D5 in docs/PLAN.md):
+# PS-supplied clock on the one PL clock (<clk_mhz>):
 #
 #   GTH lanes -> vid_phy_controller -> v_hdmi_rx_ss -> VIDEO_OUT (2 px/clk, 48 bit)
 #             -> axis_register_slice -> system_ila
@@ -17,11 +17,10 @@
 #                            cleaner, which feeds the recovered TMDS clock back to the GTH)
 #
 # rx_video_clk and link_clk stay recovered from the HDMI input, inside this
-# hierarchy. TODO (Anthony): threshold -> 2:1 converter after the register
-# slice, then expose M_AXIS_PIX (1 bit/px, docs/hdmi-cca_interface.md).
-# Done so far: the register slice output is exposed as M_AXIS (48-bit RGB,
-# 2 px/beat); integrate.tcl puts threshold_0 after it, at the top level. The
-# slice's m_axis_tready comes from that stream (no constant).
+# hierarchy. The register slice output is exposed as M_AXIS (48-bit RGB,
+# 2 px/beat); integrate.tcl puts threshold_0 after it at the top level,
+# then pix_2to1 inside the centroiding hierarchy (docs/hdmi-cca_interface.md).
+# The slice's m_axis_tready comes from that stream (no constant).
 #
 # Pins: clk, drpclk, peripheral_aresetn, M_AXIS, S_AXI, DDC, MUX_IIC, HDMI/GTH pads, vphy_irq, rx_irq.
 # axi_iic_0 settings are copied from Digilent's Genesys ZU HDMI demo; its

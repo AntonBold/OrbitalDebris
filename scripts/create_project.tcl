@@ -45,7 +45,7 @@ set top_module "pl_ps_wrapper"
 # the 256-centroid BRAM slot and passes the full-HD golden suite.
 set cca_num_labels 256
 
-# One PL clock for everything (docs/PLAN.md). >= 74.25 MHz for 1080p30.
+# One PL clock for everything. >= 74.25 MHz for 1080p30.
 set pl_clk_mhz 75
 
 set bd_variant [expr {[llength $argv] > 0 ? [lindex $argv 0] : "hdmi"}]

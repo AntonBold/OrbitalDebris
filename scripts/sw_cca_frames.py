@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Pull frames from a run video into a frames file for the software-only
-centroiding benchmark (docs/evaluation_plan.md, item 4).
+centroiding benchmark (docs/evaluation_results.md, section 4).
 
     python3 scripts/sw_cca_frames.py original_data/video/SampleDataRun9.mp4 results/sw_frames.bin
 

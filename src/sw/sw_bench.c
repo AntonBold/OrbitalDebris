@@ -1,5 +1,5 @@
-// Software-only centroiding benchmark on the A53 (docs/evaluation_plan.md,
-// item 4a): the time the PS would need per frame to do what the PL does.
+// Software-only centroiding benchmark on the A53 (docs/evaluation_results.md,
+// section 4): the time the PS would need per frame to do what the PL does.
 //
 // Frames come from scripts/sw_cca_frames.py; `xsdb scripts/run_board.tcl
 // <frames file>` loads them into DDR at SW_FRAMES_ADDR before starting the

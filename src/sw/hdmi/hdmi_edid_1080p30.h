@@ -2,7 +2,7 @@
 #define HDMI_EDID_1080P30_H
 
 // RX EDID that offers only 1920x1080p30 (CEA VIC 34, 74.25 MHz, 2200x1125),
-// so the source (Anthony's laptop) can't pick 1080p60 (docs/PLAN.md, SRC-1).
+// so the source (Anthony's laptop) can't pick 1080p60.
 //
 // Generated (checksums computed) rather than edited by hand:
 //   block 0: manufacturer "DBT", digital RGB, no established/standard timings,

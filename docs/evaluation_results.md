@@ -1,6 +1,6 @@
 # Evaluation Results
 
-**Updated:** 2026-12-09 · Plan and method: [`evaluation_plan.md`](evaluation_plan.md)
+**Updated:** 2026-12-09
 
 All board runs use the Run 9 video (`original_data/video/SampleDataRun9.mp4`, 60 fps) played over HDMI at 1080p30, so the board sees roughly every other frame. The demo plays `SampleDataRun9_30fps.mp4` (every other frame, lossless) instead, which gives an even 2 truth frames per board frame; no recorded run uses it yet. Runs are compared against `original_data/truth/SampleDataRun9.csv.gz`. Classifier settings: d = 5, `UNMATCHED_COST` 100, translation magnitude + translation angle + rotation centre.
 

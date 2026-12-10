@@ -1,6 +1,6 @@
 % sw_cca_matlab.m -- time the advisor's MATLAB centroiding step,
 % Tracker.getCentroids (imbinarize(rgb2gray(I), 0.1) + regionprops), on the
-% frames of the software-only benchmark (docs/evaluation_plan.md, item 4c).
+% frames of the software-only benchmark (docs/evaluation_results.md, section 4).
 % Needs the Image Processing Toolbox.
 %
 % From the repo root:

@@ -136,7 +136,7 @@ proc create_integrate {repo_root cca_num_labels variant clk_mhz} {
         if {$got ne $want} { error "zynq_ultra_ps_e_0 $param = '$got', expected '$want' (DDR4 on the Genesys ZU)" }
     }
     set act [get_property CONFIG.PSU__CRL_APB__PL0_REF_CTRL__ACT_FREQMHZ $ps]
-    # Below 74.25 MHz the CCL falls behind 1080p30 (docs/PLAN.md)
+    # Below 74.25 MHz the CCL falls behind 1080p30
     if {$act < 74.25} { error "pl_clk0 actual = $act MHz, must be >= 74.25 (asked for $clk_mhz)" }
     puts "pl_ps ($variant): pl_clk0 actual $act MHz; DDR 8192 MBits x16; centroiding irq on pl_ps_irq0\[2\] (GIC 123)"
 

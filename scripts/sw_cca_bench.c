@@ -1,5 +1,5 @@
 // sw_cca_bench.c -- time the software-only centroiding (src/sw/sw_cca.c) on
-// this machine (docs/evaluation_plan.md, item 4b). The A53 version of the
+// this machine (docs/evaluation_results.md, section 4). The A53 version of the
 // same benchmark is src/sw/sw_bench.c.
 //
 //   cc -O2 -Isrc/sw/include scripts/sw_cca_bench.c src/sw/sw_cca.c -o build/sw_cca_bench

@@ -6,7 +6,8 @@
 #include "classify.h"
 #include "track.h"
 
-#define CSV_PATH "/Users/adamwelsh/Desktop/orbital-debris/capstone_assets/centroids1.csv"
+// Run from the repo root after: gunzip -k original_data/truth/SampleDataRun1.csv.gz
+#define CSV_PATH "original_data/truth/SampleDataRun1.csv"
 #define MAX_DELTA 30
 
 // -- ground truth storage --

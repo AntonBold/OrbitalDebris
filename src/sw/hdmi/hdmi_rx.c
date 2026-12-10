@@ -90,7 +90,7 @@ static void rx_stream_init_cb(void *ref)
     usleep(10000);
 }
 
-// Locked: print the detected timing (docs/PLAN.md SRC-3: expect 1920x1080
+// Locked: print the detected timing (expect 1920x1080
 // active, 2200x1125 total, progressive, ~30 Hz, RGB)
 static void rx_stream_up_cb(void *ref)
 {

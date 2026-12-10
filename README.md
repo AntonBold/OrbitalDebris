@@ -33,9 +33,9 @@ Earlier branches were merged and deleted: `centroiding` (CCA, PR #2), `pl_ps` (P
 | --- | --- | --- |
 | All code, specs, figures, report | GitHub [`AntonBold/OrbitalDebris`](https://github.com/AntonBold/OrbitalDebris), on the branches above | Repo is public |
 | Datasets (advisor's simulation runs) | Advisor's public repo [`nnategh/orbital-debris`](https://github.com/nnategh/orbital-debris), folder [`assets/data/`](https://github.com/nnategh/orbital-debris/tree/master/assets/data) | Public |
-| CSVs exported from those datasets, sweep results | Not in the repo. Local copy: `~/Desktop/orbital-debris/capstone_assets/` on Adam's laptop | **TODO:** add to the repo (or a shared drive) and link it here |
+| Ground truth exported from those datasets | `original_data/truth/` in this repo | Public |
 | Presentation slides (milestone presentations) | Google Drive | Accessible by team members only |
-| Lab machine (Vivado/Vitis 2025.2 + board) | `vivadoclinic` lab PC. Clone at `~/Desktop/adam_stuff/OrbitalDebris` (HDMI licence is node-locked to this PC) | Team |
+| Lab machine (Vivado/Vitis 2025.2 + board) | `vivadoclinic` lab PC (the HDMI licence is node-locked to this PC) | Team |
 
 ### Code
 
@@ -54,7 +54,7 @@ Earlier branches were merged and deleted: `centroiding` (CCA, PR #2), `pl_ps` (P
 | `original_matlab/` | The advisor's MATLAB reference implementation of the classifier and tracker, copied from [`nnategh/orbital-debris`](https://github.com/nnategh/orbital-debris) | MATLAB |
 | `boards/` | Digilent Genesys ZU board files, loaded by `create_project.tcl` | XML |
 
-**Comments:** every file in `src/sw/`, `scripts/` and most of `src/tb/` starts with a header comment explaining what it does and how it's used. Specs are cross-referenced by section. **TODO:** add header comments to the core RTL files that don't have one yet: `cca_top.sv`, `ccl_decision.sv`, `label_decision_logic.sv`, `feature_extract.sv`, `fifo.sv`, `blinky.sv`, plus `compression_scripts/*.py` and `original_matlab/main.m`.
+**Comments:** every file in `src/sw/`, `scripts/` and most of `src/tb/` starts with a header comment explaining what it does and how it's used. Specs are cross-referenced by section.
 
 ### Documents and writing
 
@@ -63,12 +63,9 @@ Earlier branches were merged and deleted: `centroiding` (CCA, PR #2), `pl_ps` (P
 | [`docs/spring26_report.md`](docs/spring26_report.md) | Spring 2026 progress report: architecture, MATLAB→C translation, test harness, validation results vs MATLAB |
 | [`docs/hdmi-cca_interface.md`](docs/hdmi-cca_interface.md) | Threshold output → centroiding interface (v0.2): 16-bit, 2 px/beat AXI4-Stream, 1080p30 on 75 MHz, backpressure, frame timing |
 | [`docs/pix_2to1_spec.md`](docs/pix_2to1_spec.md) | 2:1 pixel converter and start-of-frame gate: interface, behaviour, requirements, test plan |
-| [`docs/PLAN.md`](docs/PLAN.md) | HDMI → centroiding integration plan and status, to the Dec 11 demo |
 | [`docs/pl-ps_interface_spec.md`](docs/pl-ps_interface_spec.md) | PL → PS handoff (v0.3): BRAM layout, word formats, interrupt protocol, reset, frame trigger, limits |
 | [`docs/uart-telemetry.md`](docs/uart-telemetry.md) | Binary UART telemetry packet format (1500000 baud) and the decoder |
 | [`docs/board-run.md`](docs/board-run.md) | How to build, program and run the board, from a clean clone to a live annotated run |
-| [`docs/demo-plan.md`](docs/demo-plan.md) | Dec 11 demo: layout, setup, talking points, fallbacks, checklist |
-| [`docs/evaluation_plan.md`](docs/evaluation_plan.md) | What was measured for the final evaluation, and how |
 | [`docs/evaluation_results.md`](docs/evaluation_results.md) | Final results: accuracy, timing, FPGA cost, robustness, configuration comparison |
 | `compression_scripts/README.md` | How to produce 1-bit-per-pixel test video |
 
@@ -76,20 +73,19 @@ Earlier branches were merged and deleted: `centroiding` (CCA, PR #2), `pl_ps` (P
 
 | Figure | What it shows | How it was made |
 | --- | --- | --- |
-| `docs/top_level_cca_architecture.jpg` | Top-level CCA hardware architecture | **TODO:** source/tool |
-| `docs/feature_extract_top_bd.jpg` | Feature-extract module block diagram | **TODO:** source/tool |
+| `docs/top_level_cca_architecture.jpg` | Top-level CCA hardware architecture | Diagram |
+| `docs/feature_extract_top_bd.jpg` | Feature-extract module block diagram | Diagram |
 | `results/figures/` | Result figures (frame budget, PS timing, frame drops, FPGA resources, power, accuracy, MATLAB-style confusion matrices) and the poster versions in `poster/` | `scripts/make_figures.py`, `scripts/make_baseline_figures.py` ([README](results/figures/README.md)) |
 | `docs/golden_model_flow.svg` / `.png` | How the golden model checks the hardware: the same frame goes through the RTL and an independent flood-fill model, and the BRAM contents are compared | Hand-written SVG, rendered to PNG with `rsvg-convert` |
 
-Simulation results are printed by the testbenches, not saved as figures. Waveforms go to `sim/build/dump.vcd` when requested (GTKWave). **TODO:** put the figures in a slide deck with a caption for each.
+Simulation results are printed by the testbenches, not saved as figures. Waveforms go to `sim/build/dump.vcd` when requested (GTKWave).
 
 ### Data
 
 | Dataset | Location | Description |
 | --- | --- | --- |
 | `SampleDataRun1`–`SampleDataRun10` (`.mat` + `.mp4` each) | [`original_data/`](original_data/README.md): videos and exported ground truth (`truth/*.csv.gz`) in the repo; raw `.mat` via `original_data/fetch_mat.sh`. Upstream: [`nnategh/orbital-debris/assets/data`](https://github.com/nnategh/orbital-debris/tree/master/assets/data) | Simulated star-field videos from NASA Marshall's Dynamic Star Field Simulator: 1920×1080, 60 fps, 60 s (3,601 frames), grayscale 0–1, ~110–135 spots and ~1–5 objects per frame, with ground-truth labels. Each run sets a different initial spacecraft angular velocity `w0`: Run1 original, Run2 no rotation, Run3 single X, Run4 single Z, Run5 faster Z, Run6 faster X, Run7 slow full, Run8 slow X, Run9 slow Z, Run10 faster full. The `.mat` files are read by `original_matlab/DataReader.m`. Runs 1, 5 and 10 are the ones used in `docs/spring26_report.md` §7 |
-| `centroids*.csv` | Now `original_data/truth/SampleDataRun<N>.csv.gz` (all 10 runs), made by `original_data/export_truth.m` | Centroids exported from the `.mat` files as `frame,x,y,label`. Input to `src/sw/test_harness.c` (path set by `CSV_PATH` at the top of that file). Results in `docs/spring26_report.md` §7 |
-| `sweep_results.csv` | Not in repo. **TODO:** add with the sweep script | Classifier parameter sweep (960 configurations), report §7.3 |
+| `centroids*.csv` | Now `original_data/truth/SampleDataRun<N>.csv.gz` (all 10 runs), made by `original_data/export_truth.m` | Centroids exported from the `.mat` files as `frame,x,y,label`. Input to `src/sw/test_harness.c` (path set by `CSV_PATH` at the top of that file; gunzip first). Results in `docs/spring26_report.md` §7 |
 | `compression_scripts/onebpp_vid/process_attempt1` | In repo | 1-bit-per-pixel test video, 15 frames of 1920×1080 |
 | Golden-model vectors | Generated into `sim/build/vectors/` by each testbench run (not stored) | Random and directed frames plus expected centroids, reproducible from the printed seed |
 | Board telemetry captures | `results/test_runs/` (`run1`–`run7`, `demo_test`; `run7.log` is run7's text output). Produced by `render_run.py --live … --csv` or `telemetry_decode.py --csv` | Per-frame centroids, labels and track IDs from the board. run7 is the main result |
@@ -97,7 +93,7 @@ Simulation results are printed by the testbenches, not saved as figures. Wavefor
 | PC software pipeline output | `results/pc_pipeline.csv.gz` | `pc_pipeline_bench.c` on `SampleDataRun9_30fps.mp4` |
 | Golden frame checks | `results/golden/` | Early screenshots and golden centroids from HDMI bring-up |
 
-### References and acknowledgements
+### References
 
 **Papers**
 - **Classification and tracking algorithm:** the advisor's paper (unpublished manuscript; not in this repo, ask the advisor for a copy). The MATLAB code in `original_matlab/` is an unmodified copy of `main.m`, `Tracker.m` and `DataReader.m` from [`nnategh/orbital-debris`](https://github.com/nnategh/orbital-debris) (MIT License, © 2019 Yasin Zamani). The C classifier and tracker in `src/sw/` are translated from it.
@@ -110,12 +106,7 @@ Simulation results are printed by the testbenches, not saved as figures. Wavefor
 - `src/sw/vitis/UserConfig.cmake` and `lscript.ld`: generated from AMD Vitis 2025.2 templates (MIT), then edited.
 - The PS uses the AMD/Xilinx standalone BSP drivers (`xil_*`, `XScuGic`, `XIntc`, `XUartPs`).
 
-**Use of AI tools:** this project used AI assistants (Anthropic's Claude, through Claude Code) for assistance with:
-- Verification
-- RTL bug fixes
-- PS software
-- Build and board scripts
-- Documentation
+**Use of AI tools:** AI coding assistants were used for parts of verification, software, scripts and documentation.
 
 ---
 
@@ -240,3 +231,11 @@ state behind, and that state corrupts the following frame. A reset recovers.
 - Adam Welsh - MPSoC Infrastructure Development, Centroiding Algorithm HDL Implementation
 
 - Anthony Bolda - Video Data Infrastructure Development
+
+---
+
+## Acknowledgments
+
+- **Dr. Neda Nategh** (University of Utah), project advisor, and **Yasin Zamani**, for the detection and tracking algorithm, its MATLAB implementation and the simulated datasets.
+- **NASA Marshall Space Flight Center (MSFC)**, for the Dynamic Star Field Simulator data and guidance.
+- **Jon Davies**, **Lemon Scott** and the **Vision Computation Lab**, for their guidance and support.
