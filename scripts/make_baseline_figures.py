@@ -294,7 +294,7 @@ def fig_poster_bars(rows):
         return [100 * oo / (oo + os_), 100 * ss / (ss + so), 100 * oo / (oo + so), 100 * ss / (ss + os_)]
 
     metrics = ["Debris found\n(true positive rate)", "Stars rejected\n(true negative rate)",
-               "Debris labels\ncorrect", "Star labels\ncorrect"]
+               "Debris labels correct\n(precision)", "Star labels correct\n(precision)"]
     series = [("MATLAB baseline (exact positions, 60 fps)", rates(BASELINE[1]), "#f47230"),
               ("FPGA + ARM board (live 1080p30 HDMI)", rates(confusion(rows, 1)), "#257de0")]
     with plt.rc_context({"font.family": "DejaVu Sans"}):
