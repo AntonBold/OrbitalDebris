@@ -56,7 +56,7 @@ def compress_to_1bpp(
 def main():
 
     user_input_filepath = input("Please provide filepath for video you wish to compress. Must be a .y file. Refer to readme info to see how to do this\n")
-    user_output_filepath = input("Please provide output filepath + name for output video you wish to compress. (e.g. ~/Desktop/fpgaProject/CompressedVideoFile)\n")
+    user_output_filepath = input("Please provide output filepath + name for output video you wish to compress. (e.g. output/CompressedVideoFile)\n")
     print(f"Input file you specified: {user_input_filepath} \nOutput you specified : {user_output_filepath}\n")
     frames_to_process = input("Specify the number of frames you wish to convert: \n")
 
