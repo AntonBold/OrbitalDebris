@@ -24,7 +24,7 @@ Demo: 2026-12-11. Freeze: Dec 4 (tag `demo-freeze`, demo-blocking fixes only). R
 ## Talking points
 
 - The PL does centroiding at line rate: 3.8% of LUTs, about 34 mW. The same work in software takes 30 ms per frame on the A53.
-- Accuracy matches the MATLAB baseline: TPR 0.975, TNR 0.991. The gap comes from the whole-pixel 30 fps input.
+- Accuracy is close to the MATLAB baseline: 98.2% of debris found, 99.1% of stars rejected (poster Fig. 3; MATLAB scores 100%). The gap comes from the whole-pixel 30 fps input.
 - **Known issue:** the right-hand window stutters in the first ~16 s of each loop. That's classify time (7% of frames dropped).
 
 ## Fallbacks
